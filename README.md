@@ -26,8 +26,13 @@ flowchart LR
 
 1. **Zotero 10** is required: the plugin indexes PDFs with Zotero's own text extraction, which Zotero
    7 to 9 do not have.
-2. In Zotero, choose Tools → Plugins → the gear menu → **Install Plugin From File**, and pick
-   `juena-zotero.xpi` (built from this repository, see [Develop](#develop)).
+2. Download
+   **[juena-zotero.xpi](https://github.com/neutron-simlab/juena-zotero/releases/latest/download/juena-zotero.xpi)**,
+   the latest release (every version is on the
+   [Releases](https://github.com/neutron-simlab/juena-zotero/releases) page). In Firefox, right-click
+   the link and save it, or Firefox tries to install it as a Firefox add-on. In Zotero, choose
+   Tools → Plugins → the gear menu → **Install Plugin From File**, and pick the file. Zotero updates it
+   by itself when a new release comes out.
 3. Open Zotero's Settings → **JüNA** (or ⚙ in the panel), paste your **Blablador API key**, press
    **Test**, then **Save**. Get a key at helmholtz-blablador.fz-juelich.de.
 4. Index papers: **Index this paper** in the panel, **Index with JüNA** on a collection, or the
@@ -216,6 +221,25 @@ They need neither Zotero nor Blablador. They include LangGraph's checkpointer co
 the TypeScript ports of the Python version's tests. Two parity tests also run when the local data in
 `.data/parity` is present: identical chunks to the reference chunker on 223 papers, and the same
 top-20 search results as juena-rag's pgvector store on 36 questions.
+
+## Releases
+
+Work happens on `development`; `main` holds what is released.
+
+- **Every push to `development`, and every pull request,** is tested and built by CI
+  (`.github/workflows/ci.yml`). The built plugin stays attached to the run for 14 days, to try a
+  change before it is released.
+- **To release,** raise `version` in `frontend/apps/zotero/package.json` on `development` (say 0.4.0
+  → 0.4.1), then merge `development` into `main`. The release workflow
+  (`.github/workflows/release.yml`) tests and builds, tags `v0.4.1`, and publishes a GitHub Release
+  with `juena-zotero.xpi` and `updates.json`. A merge that keeps the version publishes nothing.
+- **Download link** for a website, always the newest release:
+  `https://github.com/neutron-simlab/juena-zotero/releases/latest/download/juena-zotero.xpi`.
+  One version: `https://github.com/neutron-simlab/juena-zotero/releases/download/v0.4.1/juena-zotero.xpi`.
+- **Updates:** release builds point Zotero at
+  `https://github.com/neutron-simlab/juena-zotero/releases/latest/download/updates.json`, so installed
+  copies update themselves. These links work without a GitHub login only while the repository is
+  public.
 
 ## Known limitations
 

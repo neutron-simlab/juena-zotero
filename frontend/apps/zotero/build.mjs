@@ -66,6 +66,8 @@ const { version } = JSON.parse(readFileSync(join(here, "package.json"), "utf8"))
 const manifestPath = join(addonDir, "manifest.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 manifest.version = version;
+// Releases built by CI point Zotero at the updates.json published with each GitHub release.
+if (process.env.JUENA_UPDATE_URL) manifest.applications.zotero.update_url = process.env.JUENA_UPDATE_URL;
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
 // KaTeX (math in answers): its stylesheet as text, with the fonts shipped in the add-on and loaded

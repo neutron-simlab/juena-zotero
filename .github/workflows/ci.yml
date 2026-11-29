@@ -1,0 +1,49 @@
+name: CI
+
+# Tests and builds every push to development and every pull request. The built plugin is kept as
+# a workflow artifact for 14 days, to try a change before it is released.
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # The Qwen3 tokenizer the build ships (a pinned revision, see build.mjs).
+      - uses: actions/cache@v4
+        with:
+          path: frontend/apps/zotero/.cache
+          key: tokenizer-${{ hashFiles('frontend/apps/zotero/build.mjs') }}
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:zotero
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: juena-zotero-${{ github.sha }}
+          path: frontend/apps/zotero/build/juena-zotero.xpi
+          retention-days: 14
+          if-no-files-found: error

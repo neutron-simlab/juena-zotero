@@ -1,0 +1,76 @@
+name: Release
+
+# A merge into main publishes a release when the plugin's version (frontend/apps/zotero/package.json)
+# has no tag yet: it tests and builds, then creates the tag v<version> and a GitHub Release with
+# juena-zotero.xpi and updates.json. The newest release is always at
+#   https://github.com/<owner>/<repo>/releases/latest/download/juena-zotero.xpi
+# and installed copies find it through updates.json. A merge that keeps the version publishes nothing.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(node -p 'require("./apps/zotero/package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$version is already released. Raise the version in frontend/apps/zotero/package.json to publish a new one."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/cache@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          path: frontend/apps/zotero/.cache
+          key: tokenizer-${{ hashFiles('frontend/apps/zotero/build.mjs') }}
+
+      - if: steps.version.outputs.new == 'true'
+        run: npm ci
+      - if: steps.version.outputs.new == 'true'
+        run: npm run typecheck
+      - if: steps.version.outputs.new == 'true'
+        run: npm test
+
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        env:
+          JUENA_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/updates.json
+        run: npm run build:zotero
+
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd apps/zotero
+          node scripts/update-manifest.mjs "$GITHUB_REPOSITORY" build/updates.json
+          gh release create "v$VERSION" build/juena-zotero.xpi build/updates.json \
+            --target "$GITHUB_SHA" --title "JüNA-Zotero $VERSION" --generate-notes
