@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css" type="text/css"?>
+<!DOCTYPE window>
+<!-- The JüNA window: Paper chat, Library chat and Indexing. Opened by the plugin with
+     window.openDialog(…, args); the panel bundle renders into #jz-window-root. -->
+<window
+	xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+	xmlns:html="http://www.w3.org/1999/xhtml"
+	id="juena-chat-window"
+	windowtype="juena:chat"
+	title="JüNA"
+	width="980"
+	height="760"
+	persist="screenX screenY width height sizemode">
+	<script>
+		Services.scriptloader.loadSubScript("chrome://zotero/content/include.js", this);
+		Services.scriptloader.loadSubScript("chrome://juena-zotero/content/panel.js", this);
+		window.addEventListener("load", () => {
+			JuenaZoteroPanel.mountWindow(
+				document.getElementById("jz-window-root"),
+				window.arguments &amp;&amp; window.arguments[0]
+			);
+		});
+		window.addEventListener("unload", () => JuenaZoteroPanel.unmountWindow());
+	</script>
+	<html:div id="jz-window-root" class="jz-window-root"/>
+</window>

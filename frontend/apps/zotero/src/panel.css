@@ -1,0 +1,610 @@
+/*
+ * JüNA inside Zotero: the item pane section (.jz-panel, about 350px wide), the JüNA window
+ * (.jz-window) and the Settings pane (.jz-prefs). .jz-zotero maps the shared components' color
+ * tokens to Zotero's own theme variables, so everything follows Zotero's light and dark modes.
+ */
+
+.jz-zotero {
+  --bg: var(--material-sidepane, #f6f6f6);
+  --surface: var(--material-background, #ffffff);
+  --hover: var(--fill-quinary, rgba(0, 0, 0, 0.05));
+  --border: var(--fill-quarternary, rgba(0, 0, 0, 0.1));
+  --border-strong: var(--fill-tertiary, rgba(0, 0, 0, 0.3));
+  --text: var(--fill-primary, rgba(0, 0, 0, 0.85));
+  --muted: var(--fill-secondary, rgba(0, 0, 0, 0.55));
+  --faint: var(--fill-tertiary, rgba(0, 0, 0, 0.3));
+  --accent: var(--color-accent, #4072e5);
+  --accent-hover: var(--color-accent, #4072e5);
+  --accent-contrast: var(--color-accent-text, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--color-accent, #4072e5) 14%, transparent);
+  --user-bubble: var(--fill-quinary, rgba(0, 0, 0, 0.05));
+  --code-bg: var(--fill-quinary, rgba(0, 0, 0, 0.05));
+  --success: var(--accent-green, #39bf68);
+  --danger: var(--accent-red, #db2c3a);
+  --warn: var(--accent-orange, #ff794c);
+  --jz-warning-bg: color-mix(in srgb, var(--accent-orange, #ff794c) 10%, transparent);
+  --jz-warning-border: color-mix(in srgb, var(--accent-orange, #ff794c) 45%, transparent);
+  --jz-warning-text: var(--fill-primary, rgba(0, 0, 0, 0.85));
+  --shadow: none;
+  --radius: 8px;
+
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.jz-zotero *,
+.jz-zotero *::before,
+.jz-zotero *::after {
+  box-sizing: border-box;
+}
+
+/* Zotero's zotero.css caps every button at 25px high with a negative margin, which squeezes taller
+   buttons and pushes their labels down; JüNA's buttons size themselves. */
+.jz-zotero button {
+  max-height: none;
+  margin: 0;
+}
+
+.jz-zotero code,
+.jz-zotero pre,
+.jz-zotero kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.jz-zotero kbd {
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.jz-zotero [hidden] {
+  display: none !important;
+}
+
+/* shared bits of the plugin's own views */
+
+.jz-zotero .jz-note pre {
+  margin: 5px 0;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--code-bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.jz-zotero .jz-note ul {
+  margin: 4px 0;
+  padding-left: 16px;
+}
+
+.jz-zotero .jz-job {
+  margin-top: 3px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jz-zotero .jz-spinner {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 1.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: jz-spin 0.8s linear infinite;
+}
+
+.jz-zotero .jz-modes {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--hover);
+}
+
+.jz-zotero .jz-modes button {
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.jz-zotero .jz-modes button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.jz-zotero .jz-modes button:disabled {
+  opacity: 0.45;
+}
+
+.jz-zotero .jz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* a chat, or the related papers in its place */
+
+.jz-zotero .jz-context {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.jz-zotero .jz-related {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.jz-zotero .jz-related-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.jz-zotero .jz-related .jz-modes {
+  align-self: flex-start;
+}
+
+.jz-zotero .jz-related-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.jz-zotero .jz-related-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jz-zotero .jz-related-list .jz-related-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jz-zotero .jz-related-list .jz-related-row:hover:not([aria-disabled]) {
+  background: var(--hover);
+}
+
+.jz-zotero .jz-related-list .jz-related-row[aria-disabled] {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.jz-zotero .jz-related-name {
+  font-weight: 600;
+}
+
+.jz-zotero .jz-related-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.jz-zotero .jz-related-badge {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--success) 18%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.jz-zotero .jz-related-foot {
+  margin: 0;
+  font-size: 11.5px;
+}
+
+.jz-window .jz-related {
+  padding: 8px 16px 12px;
+}
+
+/* ------------------------------------------------------------------ item pane */
+
+.jz-panel {
+  display: flex;
+  flex-direction: column;
+  /* The item pane scrolls as a whole; give the chat most of the window and its own scroll. */
+  height: clamp(380px, calc(100vh - 220px), 1000px);
+  min-width: 0;
+}
+
+.jz-panel .jz-view {
+  gap: 6px;
+}
+
+/* Menus span the narrow pane instead of hanging off their button. */
+.jz-panel .jz-chat-head {
+  position: relative;
+}
+
+.jz-panel .jz-menu-wrap {
+  position: static;
+}
+
+.jz-panel .jz-menu,
+.jz-panel .jz-menu.history {
+  left: 0;
+  right: 0;
+  min-width: 0;
+  max-width: none;
+}
+
+.jz-panel .thread {
+  border-top: 1px solid var(--border);
+  scrollbar-gutter: auto;
+}
+
+.jz-panel .thread-inner {
+  gap: 14px;
+  max-width: none;
+  padding: 10px 2px;
+}
+
+.jz-panel .placeholder {
+  padding: 24px 0;
+}
+
+.jz-panel .msg.assistant {
+  gap: 8px;
+}
+
+.jz-panel .avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.jz-panel .msg.user .bubble {
+  max-width: 92%;
+  padding: 7px 10px;
+  border-radius: 12px 12px 3px 12px;
+}
+
+.jz-panel .msg-images img {
+  max-width: 150px;
+  max-height: 110px;
+}
+
+.jz-panel .md {
+  line-height: 1.5;
+}
+
+.jz-panel .md blockquote {
+  padding-left: 9px;
+}
+
+.jz-panel .composer-wrap {
+  max-width: none;
+  padding: 0 0 2px;
+}
+
+.jz-panel .jz-popover {
+  left: 0;
+  right: 0;
+}
+
+.jz-panel .composer {
+  padding: 6px 6px 5px 9px;
+  border-radius: 10px;
+}
+
+.jz-panel .composer textarea {
+  min-height: 20px;
+  padding: 3px 0;
+}
+
+.jz-panel .send {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+
+.jz-panel .jz-levels button {
+  padding: 0 6px;
+  font-size: 11.5px;
+}
+
+.jz-panel .jz-model {
+  max-width: 120px;
+  font-size: 11.5px;
+}
+
+.jz-panel .jz-tool-label {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ the JüNA window */
+
+.jz-window-root {
+  display: flex;
+  flex: 1;
+  height: 100vh;
+  min-height: 0;
+  background: var(--material-background, #ffffff);
+}
+
+.jz-window {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.jz-window-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.jz-window-tablist {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.jz-window-tablist > button[role="tab"] {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.jz-window-tablist > button[role="tab"]:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.jz-window-tablist > button[role="tab"].on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.jz-window-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.jz-window-pane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.jz-window .jz-view {
+  padding: 8px 0 0;
+}
+
+.jz-window .jz-view .jz-chat-head,
+.jz-window .jz-view > .jz-note,
+.jz-window .jz-view > .jz-confirm {
+  margin: 0 16px;
+}
+
+.jz-window .jz-view .jz-chat-head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.jz-window .jz-view > .jz-note,
+.jz-window .jz-view > .jz-confirm {
+  margin-top: 8px;
+}
+
+.jz-window .jz-welcome {
+  padding: 24px 4px;
+}
+
+.jz-paper-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.jz-paper-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.jz-window .jz-empty {
+  margin: auto;
+  padding: 40px;
+  max-width: 420px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.jz-window-split {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.jz-window-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 10px 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.jz-window-side .tree-scroll {
+  max-height: 44vh;
+}
+
+.jz-side-title {
+  padding: 6px 6px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.jz-window-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 20px;
+  overflow-y: auto;
+}
+
+.jz-window-heading {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ Settings → JüNA */
+
+.jz-prefs {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+}
+
+.jz-prefs .settings-body {
+  padding: 0;
+}
+
+.jz-prefs .settings-foot {
+  position: sticky;
+  bottom: 0;
+  margin-top: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  background: var(--material-background, #ffffff);
+}
+
+.jz-prefs .field input,
+.jz-prefs .field select {
+  background: var(--surface);
+}
+
+.jz-prefs .jz-levels-pref {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jz-prefs .jz-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* The form's field styles size text boxes; radio buttons and checkboxes keep their own size. */
+.jz-prefs .jz-radio input {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 3px 0 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.jz-prefs .jz-language input {
+  max-width: 240px;
+}
+
+@keyframes jz-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion: the spinner turns slowly, so work still shows as going on. */
+@media (prefers-reduced-motion: reduce) {
+  .jz-zotero .jz-spinner {
+    animation-duration: 6s;
+  }
+}
+
+/* High contrast (Windows): the selected mode and tab get an outline, not just a background. */
+@media (forced-colors: active) {
+  .jz-zotero .jz-modes button.on,
+  .jz-window-tablist > button[role="tab"].on {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* An icon in running text (the intro's "window (↗)."): on the text's line and kept with its words.
+   Icons are blocks elsewhere (.jz-chat .jz-icon), which broke the line around it. */
+.jz-zotero .jz-inline-icon {
+  white-space: nowrap;
+}
+
+.jz-zotero .jz-inline-icon .jz-icon {
+  display: inline-block;
+  vertical-align: -0.125em;
+}

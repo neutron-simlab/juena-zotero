@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<!-- Dev builds only: a window that listens to an engine run, for the window-close probe. -->
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta charset="utf-8" />
+    <title>JüNA probe window</title>
+    <script>
+      window.received = 0;
+      window.onEngineEvent = function (json) {
+        window.received++;
+        document.getElementById("n").textContent = String(window.received);
+      };
+      // What the per-window proxy does: when this window goes away, tell the engine to stop its runs.
+      window.onClosing = function (cancel) {
+        window.addEventListener("unload", () => cancel(), { once: true });
+      };
+    </script>
+  </head>
+  <body style="font: 12px -apple-system, sans-serif; margin: 12px">
+    <p>JüNA probe window (closes itself). Events: <span id="n">0</span></p>
+  </body>
+</html>

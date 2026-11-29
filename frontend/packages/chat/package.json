@@ -1,0 +1,34 @@
+{
+  "name": "@juena-zotero/chat",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "React pieces of the Zotero plugin: the chat, the library tree, indexing.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./chat.css": "./src/chat.css",
+    "./library.css": "./src/library.css"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@juena-zotero/client": "*",
+    "katex": "^0.19.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

@@ -1,0 +1,5 @@
+<!-- Zotero → Settings → JüNA. content/prefs.js (run by Zotero before this is inserted) puts
+     JuenaZoteroPrefs on the window; the load and unload events mount and unmount its React UI. -->
+<vbox id="juena-zotero-prefpane" onload="JuenaZoteroPrefs.mount(this)" onunload="JuenaZoteroPrefs.unmount(this)">
+	<html:div class="jz-prefs-root"/>
+</vbox>

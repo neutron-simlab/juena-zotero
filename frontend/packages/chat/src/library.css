@@ -1,0 +1,480 @@
+/*
+ * The library pieces shared by the web app and the Zotero plugin: the collection tree, the
+ * chat list and the indexing panel. Scoped under .jz-lib; colors come from the host's
+ * variables with the web app's light theme as fallback.
+ */
+
+.jz-lib.muted,
+.jz-lib .muted {
+  color: var(--muted, #6d6a64);
+}
+
+.jz-lib.small,
+.jz-lib .small {
+  font-size: 12.5px;
+}
+
+.jz-lib.pad,
+.jz-lib .pad {
+  padding: 4px 10px;
+}
+
+.jz-lib .error {
+  color: var(--danger, #c0262d);
+}
+
+.jz-lib p.small {
+  margin: 6px 0;
+}
+
+.jz-lib .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong, #cfcac2);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text, #1d1c1a);
+  cursor: pointer;
+}
+
+.jz-lib .btn:hover:not(:disabled) {
+  background: var(--hover, rgba(30, 25, 20, 0.055));
+}
+
+.jz-lib .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jz-lib .btn.primary {
+  border-color: var(--accent, #b3232d);
+  background: var(--accent, #b3232d);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.jz-lib .btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover, #981d26);
+}
+
+.jz-lib .btn.small {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+/* collection tree */
+
+.jz-lib.tree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.jz-lib.tree.off {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.jz-lib .tree-filter {
+  margin: 0 4px 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border, #e3e0da);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+
+.jz-lib.tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jz-lib .tree-scroll {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+
+.jz-lib .tree-row {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-right: 6px;
+  border-radius: 7px;
+}
+
+.jz-lib .tree-row:hover {
+  background: var(--hover, rgba(30, 25, 20, 0.055));
+}
+
+.jz-lib .tree-row.selected {
+  background: var(--accent-soft, #f9e8e7);
+  color: var(--accent, #b3232d);
+}
+
+.jz-lib .twisty,
+.jz-lib .twisty-spacer {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.jz-lib .twisty {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.jz-lib .twisty::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.6px solid var(--muted, #6d6a64);
+  border-bottom: 1.6px solid var(--muted, #6d6a64);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.jz-lib .twisty.open::before {
+  transform: rotate(45deg);
+  top: 4px;
+}
+
+.jz-lib .tree-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jz-lib .tree-label .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jz-lib .tree-label .count {
+  font-size: 11.5px;
+  color: var(--faint, #9c988f);
+  font-variant-numeric: tabular-nums;
+}
+
+.jz-lib .folder {
+  flex: none;
+  position: relative;
+  width: 14px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px 3px 3px 3px;
+  opacity: 0.6;
+}
+
+.jz-lib .folder::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -1.5px;
+  width: 6px;
+  height: 3px;
+  border: 1.5px solid currentColor;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+}
+
+.jz-lib .folder.library {
+  background: currentColor;
+  opacity: 0.45;
+}
+
+/* chat list */
+
+.jz-lib.chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.jz-lib.chat-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jz-lib.chat-list button:hover {
+  background: var(--hover, rgba(30, 25, 20, 0.055));
+}
+
+.jz-lib.chat-list button.active {
+  background: var(--surface, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.jz-lib.chat-list button:disabled {
+  opacity: 0.5;
+}
+
+.jz-lib .chat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jz-lib .chat-time {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--faint, #9c988f);
+}
+
+/* indexing */
+
+.jz-lib.index-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.jz-lib .index-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.jz-lib .counts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jz-lib .counts strong,
+.jz-lib .job-counts strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.jz-lib .meter,
+.jz-lib .progress {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--border, #e3e0da);
+  overflow: hidden;
+}
+
+.jz-lib .meter span,
+.jz-lib .progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success, #1e8a4a);
+  transition: width 0.4s ease;
+}
+
+.jz-lib .progress span {
+  background: var(--accent, #b3232d);
+}
+
+.jz-lib .items summary,
+.jz-lib .job-errors summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--muted, #6d6a64);
+  user-select: none;
+}
+
+.jz-lib .items ul,
+.jz-lib .job-errors ul,
+.jz-lib .items-table {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.jz-lib .items li,
+.jz-lib .items-table li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+
+.jz-lib .item-label {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jz-lib .item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted, #6d6a64);
+}
+
+.jz-lib .item-pages {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--warn, #b26b00);
+}
+
+.jz-lib .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.jz-lib .dot.on {
+  background: var(--success, #1e8a4a);
+}
+
+.jz-lib .dot.off {
+  border: 1.5px solid var(--faint, #9c988f);
+}
+
+.jz-lib .dot.none {
+  background: var(--border, #e3e0da);
+}
+
+.jz-lib .dot.skipped {
+  border-radius: 2px;
+  background: var(--warn, #e0a100);
+}
+
+.jz-lib .job {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border, #e3e0da);
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  font-size: 12.5px;
+}
+
+.jz-lib .job.done .job-line {
+  color: var(--success, #1e8a4a);
+}
+
+.jz-lib .job.failed .job-line {
+  color: var(--danger, #c0262d);
+}
+
+.jz-lib .job-line {
+  font-weight: 600;
+}
+
+.jz-lib .job-current {
+  color: var(--muted, #6d6a64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jz-lib .job-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted, #6d6a64);
+}
+
+.jz-lib .job-counts .bad strong {
+  color: var(--danger, #c0262d);
+}
+
+.jz-lib .job-errors li {
+  padding: 3px 0;
+  color: var(--danger, #c0262d);
+  word-break: break-word;
+}
+
+.jz-lib .job-skipped li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted, #6d6a64);
+}
+
+.jz-lib .job-skipped .btn {
+  flex: none;
+}
+
+/* the Zotero window's Indexing tab: room for the whole list */
+
+.jz-lib.index-panel.wide {
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.jz-lib.index-panel.wide .items-table,
+.jz-lib.index-panel.wide .job-errors ul {
+  max-height: none;
+}
+
+.jz-lib.index-panel.wide .items-table li {
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.jz-lib.index-panel.wide .items-table li:hover {
+  background: var(--hover, rgba(30, 25, 20, 0.055));
+}
+
+/* High contrast (Windows): the selected collection and chat get an outline, not just a background. */
+@media (forced-colors: active) {
+  .jz-lib .tree-row.selected,
+  .jz-lib.chat-list button.active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

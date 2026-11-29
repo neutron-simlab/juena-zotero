@@ -1,0 +1,24 @@
+{
+  "name": "@juena-zotero/settings",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The settings form of Zotero's Settings → JüNA pane.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./settings.css": "./src/settings.css"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@juena-zotero/client": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

@@ -1,0 +1,375 @@
+/*
+ * The settings form of Zotero's Settings → JüNA pane. Scoped under .jz-settings; colors from the
+ * host's variables, with light-theme fallbacks.
+ */
+
+.jz-settings {
+  --warning-bg: var(--jz-warning-bg, #fff4e0);
+  --warning-border: var(--jz-warning-border, #f0cf94);
+  --warning-text: var(--jz-warning-text, #7a4b00);
+}
+
+.jz-settings .muted {
+  color: var(--muted, #6d6a64);
+}
+
+.jz-settings .small {
+  font-size: 12.5px;
+}
+
+.jz-settings code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.jz-settings .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--border-strong, #cfcac2);
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text, #1d1c1a);
+  cursor: pointer;
+}
+
+.jz-settings .btn:hover:not(:disabled) {
+  background: var(--hover, rgba(30, 25, 20, 0.055));
+}
+
+.jz-settings .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jz-settings .btn.primary {
+  border-color: var(--accent, #b3232d);
+  background: var(--accent, #b3232d);
+  color: var(--accent-contrast, #ffffff);
+}
+
+.jz-settings .btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover, #981d26);
+}
+
+.jz-settings .btn.small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.jz-settings .settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jz-settings .settings-body form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jz-settings .settings-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex: none;
+}
+
+.jz-settings .settings-foot .spacer {
+  flex: 1;
+}
+
+.jz-settings .settings-foot .result {
+  max-width: 60%;
+}
+
+.jz-settings .notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13.5px;
+}
+
+.jz-settings .notice ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.jz-settings .notice.info {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.jz-settings .notice.warn {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.jz-settings .notice.bad {
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+}
+
+.jz-settings .notice.good {
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  background: color-mix(in srgb, var(--success) 9%, transparent);
+  color: var(--success);
+}
+
+.jz-settings .spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: jz-settings-spin 0.8s linear infinite;
+  flex: none;
+}
+
+.jz-settings .card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.jz-settings .card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.jz-settings .card-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.jz-settings .grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.jz-settings .grid2.id-dir {
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+
+.jz-settings .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.jz-settings .field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.jz-settings .field-label .optional {
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.jz-settings .field input,
+.jz-settings .field select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Models: the offered models as one list; the picked one is the default. */
+.jz-settings .jz-models {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.jz-settings .jz-models legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.jz-settings .jz-models .hint {
+  margin: 0 0 4px;
+}
+
+.jz-settings .jz-model {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "radio name tag" "radio meta tag";
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.jz-settings .jz-model:hover {
+  background: var(--hover, rgba(0, 0, 0, 0.04));
+}
+
+.jz-settings .jz-model input {
+  grid-area: radio;
+  margin: 0;
+  accent-color: var(--accent, #b3232d);
+}
+
+.jz-settings .jz-model-name {
+  grid-area: name;
+  font-size: 14px;
+}
+
+.jz-settings .jz-model .muted {
+  grid-area: meta;
+}
+
+.jz-settings .jz-model.unavailable .jz-model-name {
+  color: var(--muted, #6d6a64);
+}
+
+.jz-settings .jz-model-default {
+  grid-area: tag;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent, #b3232d);
+  color: var(--accent-contrast, #ffffff);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.jz-settings .field input::placeholder {
+  color: var(--faint);
+}
+
+.jz-settings .field input:focus,
+.jz-settings .field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.jz-settings .field input:disabled,
+.jz-settings .field select:disabled {
+  opacity: 0.6;
+}
+
+.jz-settings .field.invalid input {
+  border-color: var(--danger);
+}
+
+.jz-settings .field-error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.jz-settings .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The Test button and its result: the result's space is there only once it has text. */
+.jz-settings .card-test {
+  display: flex;
+  flex-direction: column;
+}
+
+.jz-settings .card-test .card-results:not(:empty) {
+  margin-top: 12px;
+}
+
+.jz-settings .card-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jz-settings .result {
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.jz-settings .result.good {
+  color: var(--success);
+}
+
+.jz-settings .result.bad {
+  color: var(--danger);
+}
+
+.jz-settings .hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.jz-settings .hint code {
+  white-space: nowrap;
+}
+
+.jz-settings .hint.warn {
+  color: var(--warning-text);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--warning-bg);
+}
+
+@keyframes jz-settings-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion: the spinner turns slowly, so work still shows as going on. */
+@media (prefers-reduced-motion: reduce) {
+  .jz-settings .spinner {
+    animation-duration: 6s;
+  }
+}
+
+/* High contrast (Windows) drops the focus shadow: show focus with an outline instead. */
+@media (forced-colors: active) {
+  .jz-settings .field input:focus,
+  .jz-settings .field select:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}

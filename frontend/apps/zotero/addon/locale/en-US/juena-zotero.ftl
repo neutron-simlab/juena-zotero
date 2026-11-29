@@ -1,0 +1,17 @@
+juena-zotero-pane-header =
+    .label = JüNA
+juena-zotero-pane-sidenav =
+    .tooltiptext = JüNA chat
+juena-zotero-ask = Ask JüNA
+juena-zotero-menu-tools =
+    .label = JüNA
+juena-zotero-menu-paper =
+    .label = Paper Chat
+juena-zotero-menu-library =
+    .label = Library Chat
+juena-zotero-menu-indexing =
+    .label = Indexing…
+juena-zotero-menu-chat-collection =
+    .label = Chat with this collection
+juena-zotero-menu-index-collection =
+    .label = Index with JüNA

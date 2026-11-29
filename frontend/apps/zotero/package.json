@@ -1,0 +1,24 @@
+{
+  "name": "@juena-zotero/zotero-plugin",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "description": "JüNA for Zotero as a Zotero 10 plugin: the chat beside the PDF, a JüNA window, a settings pane, and the engine that indexes and answers inside Zotero.",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/*.test.ts",
+    "build:dev": "tsc --noEmit && node build.mjs --dev"
+  },
+  "dependencies": {
+    "@juena-zotero/chat": "*",
+    "@juena-zotero/client": "*",
+    "@juena-zotero/engine": "*",
+    "@juena-zotero/settings": "*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0 || ^0.28.0"
+  }
+}
