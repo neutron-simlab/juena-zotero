@@ -1,7 +1,7 @@
 {
   "name": "@juena-zotero/zotero-plugin",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "JüNA-Zotero as a Zotero 10 plugin: the chat beside the PDF, a JüNA window, a settings pane, and the engine that indexes and answers inside Zotero.",
   "scripts": {

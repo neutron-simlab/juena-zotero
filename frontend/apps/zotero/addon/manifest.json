@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "JüNA-Zotero",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Chat with your Zotero library beside the PDF: answers from your indexed papers, with citations that open the page.",
   "author": "JüNA",
   "icons": {
