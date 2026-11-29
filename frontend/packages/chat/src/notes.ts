@@ -80,7 +80,7 @@ const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const footer = (meta: string | undefined, when: Date) =>
-  `<p><em>JüNA for Zotero${meta ? ` · ${escapeHtml(meta)}` : ""} · ${when.toISOString().slice(0, 10)}</em></p>`;
+  `<p><em>JüNA-Zotero${meta ? ` · ${escapeHtml(meta)}` : ""} · ${when.toISOString().slice(0, 10)}</em></p>`;
 
 /** One question and its answer, as a note. The note's first line is its title in Zotero. */
 export function answerNoteHtml(question: string, answer: string, meta?: string, when: Date = new Date()): string {

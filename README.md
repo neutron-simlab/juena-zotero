@@ -1,4 +1,4 @@
-# JüNA for Zotero
+# JüNA-Zotero
 
 A research assistant for your Zotero library: ask about a paper beside its PDF, or about a collection
 or your whole library, and get answers from your indexed papers with citations that open the page.
@@ -27,7 +27,7 @@ flowchart LR
 1. **Zotero 10** is required: the plugin indexes PDFs with Zotero's own text extraction, which Zotero
    7 to 9 do not have.
 2. In Zotero, choose Tools → Plugins → the gear menu → **Install Plugin From File**, and pick
-   `juena-for-zotero.xpi` (built from this repository, see [Develop](#develop)).
+   `juena-zotero.xpi` (built from this repository, see [Develop](#develop)).
 3. Open Zotero's Settings → **JüNA** (or ⚙ in the panel), paste your **Blablador API key**, press
    **Test**, then **Save**. Get a key at helmholtz-blablador.fz-juelich.de.
 4. Index papers: **Index this paper** in the panel, **Index with JüNA** on a collection, or the
@@ -196,7 +196,7 @@ cd frontend && npm install
 npm run build:zotero
 ```
 
-The plugin is `frontend/apps/zotero/build/juena-for-zotero.xpi`. The build bundles the Qwen3
+The plugin is `frontend/apps/zotero/build/juena-zotero.xpi`. The build bundles the Qwen3
 tokenizer (downloaded once into `apps/zotero/.cache/`).
 
 **Dev builds** (`npm run build:dev` in `frontend/apps/zotero`) add a test harness on Zotero's local
@@ -231,5 +231,5 @@ top-20 search results as juena-rag's pgvector store on 36 questions.
 - **Missing files:** PDFs not on this computer are reported as failed.
 - **One index job at a time;** closing Zotero stops it, and starting it again skips what is done.
 
-The Python version of JüNA for Zotero (a server on juena-core with Postgres, Docling and Docker, and
+The Python version of JüNA-Zotero (a server on juena-core with Postgres, Docling and Docker, and
 a web app) was retired when everything moved into the plugin.

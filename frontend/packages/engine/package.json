@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "JüNA for Zotero's engine: indexing, search and the agent, running inside Zotero (no server).",
+  "description": "JüNA-Zotero's engine: indexing, search and the agent, running inside Zotero (no server).",
   "exports": {
     ".": "./src/index.ts",
     "./chunk-worker": "./src/parsing/chunkWorker.ts"

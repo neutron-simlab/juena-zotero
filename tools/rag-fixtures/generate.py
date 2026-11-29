@@ -5,7 +5,7 @@ hashes, the same accepted and refused inputs (with juena-rag's own messages), th
 same search results. This script runs juena-rag itself and writes what it does to
 frontend/packages/rag/fixtures/*.json; the TypeScript tests replay them.
 
-Run from juena-for-zotero/ (it refuses unless ../juena-rag is at the pinned commit):
+Run from juena-zotero/ (it refuses unless ../juena-rag is at the pinned commit):
 
     uv run --project ../juena-rag --extra store python tools/rag-fixtures/generate.py
 

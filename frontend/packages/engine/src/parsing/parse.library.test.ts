@@ -1,5 +1,5 @@
 // parseSdt and chunkBatch on a real library (local only, like chunker.parity.test.ts: needs
-// juena-for-zotero/.data/parity and the bundled tokenizer). Every paper must give a batch juena-rag's
+// juena-zotero/.data/parity and the bundled tokenizer). Every paper must give a batch juena-rag's
 // rules accept, and every chunk's start_line..end_line must hold its text.
 
 import assert from "node:assert/strict";

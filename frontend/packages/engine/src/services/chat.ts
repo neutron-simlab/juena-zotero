@@ -1,5 +1,5 @@
 // Chats and their runs (juena-core's chat routes, /stream, /resume and pending-interrupt, as
-// juena-for-zotero runs them): one run per chat at a time; a chat cannot be deleted while it runs;
+// juena-zotero runs them): one run per chat at a time; a chat cannot be deleted while it runs;
 // each message carries the turn the panel set; a question the agent asks pauses the run until the
 // user answers. After each run, the chat keeps only its latest checkpoint.
 

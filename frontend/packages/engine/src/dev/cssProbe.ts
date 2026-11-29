@@ -5,6 +5,8 @@
 //   open=library|paper     open the JüNA window on that tab first, and close it after
 //   click=<selector>       click this in the main window first (e.g. a mode switch)
 //   after=<selector>       click this in the main window when done (to switch back)
+//   iconcheck=1            draw content/icons/icon.svg in a light and a dark context and report the
+//                          disc's colour in each (does the single icon follow the theme?)
 //   errors=1               also list Zotero's recent errors (with match=<text>: count those with it)
 //   sels=<a>|<b>|…         also a one-line summary per selector and window (the Settings window too)
 //   prefs=1                open Settings → JüNA first, and close it after
@@ -17,7 +19,7 @@ import type { Probe } from "./probes.ts";
 const PROPS = [
   "display", "box-sizing", "height", "min-height", "max-height", "padding-top", "padding-bottom",
   "border-top-width", "border-bottom-width", "margin-top", "margin-bottom", "line-height", "font-size",
-  "font-family", "vertical-align", "align-items", "appearance",
+  "font-family", "vertical-align", "align-items", "appearance", "background-image", "list-style-image",
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -159,6 +161,24 @@ export const css: Probe = async (env, params) => {
       }
     }
     out.summary = summary;
+  }
+  if (params.iconcheck) {
+    const doc = main.document;
+    const sample = async (scheme: string) => {
+      const img = doc.createElementNS("http://www.w3.org/1999/xhtml", "img") as HTMLImageElement;
+      img.style.cssText = `position:fixed;left:-200px;top:0;width:100px;height:100px;color-scheme:${scheme}`;
+      doc.documentElement.append(img);
+      img.src = "chrome://juena-zotero/content/icons/icon.svg";
+      await img.decode();
+      const canvas = doc.createElementNS("http://www.w3.org/1999/xhtml", "canvas") as HTMLCanvasElement;
+      canvas.width = canvas.height = 100;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 100, 100);
+      const [r, g, b] = ctx.getImageData(10, 50, 1, 1).data; // inside the disc, left of the artwork
+      img.remove();
+      return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+    };
+    out.iconDisc = { light: await sample("light"), dark: await sample("dark"), zoteroDark: main.matchMedia("(prefers-color-scheme: dark)").matches };
   }
   opened?.close();
   prefsOpened?.close();

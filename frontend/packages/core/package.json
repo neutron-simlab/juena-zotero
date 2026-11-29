@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The juena-core agent capabilities juena-for-zotero uses, on LangChain.js: per-message models, ask_user, stream events, run control, the SQLite checkpointer, chats; plus the browser shims that let LangChain run inside Zotero.",
+  "description": "The juena-core agent capabilities juena-zotero uses, on LangChain.js: per-message models, ask_user, stream events, run control, the SQLite checkpointer, chats; plus the browser shims that let LangChain run inside Zotero.",
   "exports": {
     ".": "./src/index.ts",
     "./browser/*": "./src/browser/*"

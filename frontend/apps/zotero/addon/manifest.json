@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "JüNA for Zotero",
+  "name": "JüNA-Zotero",
   "version": "0.4.0",
   "description": "Chat with your Zotero library beside the PDF: answers from your indexed papers, with citations that open the page.",
   "author": "JüNA",
@@ -10,8 +10,8 @@
   },
   "applications": {
     "zotero": {
-      "id": "juena-for-zotero@juena.local",
-      "update_url": "https://localhost/juena-for-zotero/updates.json",
+      "id": "juena-zotero@juena.local",
+      "update_url": "https://localhost/juena-zotero/updates.json",
       "strict_min_version": "10.0",
       "strict_max_version": "10.*"
     }

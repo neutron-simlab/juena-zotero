@@ -1,6 +1,6 @@
 // juena-core's chats (server/chat/repository.py and the chat routes): which agent a conversation
 // belongs to and what it is called, never what was said. The messages live in the checkpointer
-// only, so the list and the agent cannot drift apart. juena-for-zotero has one user, so there is no
+// only, so the list and the agent cannot drift apart. juena-zotero has one user, so there is no
 // owner column; the agent check stays, because resuming a thread under another graph would hand it
 // a checkpoint that does not fit its state.
 

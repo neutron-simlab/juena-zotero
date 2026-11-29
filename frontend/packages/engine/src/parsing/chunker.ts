@@ -1,4 +1,4 @@
-// Chunks from Zotero's structured document text, by the rules of juena-for-zotero's Docling chunker
+// Chunks from Zotero's structured document text, by the rules of juena-zotero's Docling chunker
 // (src/juena_for_zotero/indexing/chunks.py): at most 512 tokens of the embedding model, the heading in
 // front of each chunk, references and acknowledgments left out. Headers and footers ("excluded") and
 // the text inside figures ("image") are dropped; captions, tables and equations stay, in reading order.

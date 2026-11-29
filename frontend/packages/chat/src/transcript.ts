@@ -158,7 +158,7 @@ export function fromHistory(history: ChatMessage[], options: HistoryOptions = {}
 
 /** The conversation as Markdown, for export. */
 export function toMarkdown(title: string, messages: UiMessage[], when: Date = new Date()): string {
-  const lines = [`# ${title.trim() || "JüNA chat"}`, "", `_Exported from JüNA for Zotero, ${when.toISOString().slice(0, 10)}_`, ""];
+  const lines = [`# ${title.trim() || "JüNA chat"}`, "", `_Exported from JüNA-Zotero, ${when.toISOString().slice(0, 10)}_`, ""];
   for (const m of messages) {
     const text = messageText(m).trim();
     if (m.role === "user") {

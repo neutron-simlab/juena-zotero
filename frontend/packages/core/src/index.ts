@@ -1,4 +1,4 @@
-// The juena-core agent capabilities juena-for-zotero uses, on LangChain.js.
+// The juena-core agent capabilities juena-zotero uses, on LangChain.js.
 export { ASK_USER, ASK_USER_DESCRIPTION, type ClarificationValue, MAX_OPTIONS, askUserTool, clarification, interruptWith } from "./askUser.ts";
 export { CHECKPOINT_SCHEMA, SqliteSaver } from "./checkpoint/sqlite.ts";
 export { EventMapper, type ToolLabeler, type WireEvent } from "./events.ts";

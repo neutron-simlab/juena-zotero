@@ -56,7 +56,7 @@ export function toChatMessage(message: BaseMessage): ChatMessage {
 }
 
 /**
- * The history the UI shows (juena-core's load_thread_messages, tool payloads off as juena-for-zotero
+ * The history the UI shows (juena-core's load_thread_messages, tool payloads off as juena-zotero
  * runs it): no system or tool messages, and no AI message that only announces tool calls.
  */
 export function transcript(messages: unknown[]): ChatMessage[] {

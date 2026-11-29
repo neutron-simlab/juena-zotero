@@ -1,4 +1,4 @@
-/* JüNA for Zotero: bootstrap for Zotero 7–10.
+/* JüNA-Zotero: bootstrap for Zotero 7–10.
  *
  * Registers:
  * - the JüNA section of the item pane (in the library and beside the PDF in reader tabs);
@@ -40,7 +40,7 @@ var JuenaZotero = {
 };
 
 function log(message) {
-  Zotero.debug(`JüNA for Zotero: ${message}`);
+  Zotero.debug(`JüNA-Zotero: ${message}`);
 }
 
 /** Start the engine in a hidden chrome window: one per Zotero process, whatever windows are open. */
@@ -65,7 +65,7 @@ async function startEngine() {
   // Close the database and stop jobs before the profile goes away, also when Zotero quits.
   const { AsyncShutdown } = ChromeUtils.importESModule("resource://gre/modules/AsyncShutdown.sys.mjs");
   JuenaZotero.shutdownBlocker = () => closeEngine();
-  AsyncShutdown.profileBeforeChange.addBlocker("JüNA for Zotero: close the engine", JuenaZotero.shutdownBlocker);
+  AsyncShutdown.profileBeforeChange.addBlocker("JüNA-Zotero: close the engine", JuenaZotero.shutdownBlocker);
   JuenaZotero.enginePhase = "running";
 }
 
@@ -222,8 +222,17 @@ async function startup({ id, version, rootURI }) {
   JuenaZotero.paneID = Zotero.ItemPaneManager.registerSection({
     paneID: "juena-chat",
     pluginID: id,
-    header: { l10nID: "juena-zotero-pane-header", icon: rootURI + "content/icons/icon16.svg" },
-    sidenav: { l10nID: "juena-zotero-pane-sidenav", icon: rootURI + "content/icons/icon.svg" },
+    // The logo, with a lighter disc in dark mode (Zotero picks the file by the theme).
+    header: {
+      l10nID: "juena-zotero-pane-header",
+      icon: rootURI + "content/icons/icon16-light.svg",
+      darkIcon: rootURI + "content/icons/icon16-dark.svg",
+    },
+    sidenav: {
+      l10nID: "juena-zotero-pane-sidenav",
+      icon: rootURI + "content/icons/icon20-light.svg",
+      darkIcon: rootURI + "content/icons/icon20-dark.svg",
+    },
     bodyXHTML: '<html:div class="jz-mount"></html:div>',
     onItemChange: ({ setEnabled }) => setEnabled(true),
     onRender: ({ doc, body, item, tabType }) => {

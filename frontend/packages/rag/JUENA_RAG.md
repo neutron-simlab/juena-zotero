@@ -48,7 +48,7 @@ in order, apart from exact ties (`src/store/parity.test.ts`).
 ## Keeping in step with juena-rag
 
 1. In `tools/rag-fixtures/generate.py` and in this file, move the pin to the new commit.
-2. Regenerate the fixtures from `juena-for-zotero/`. For the search fixtures, set
+2. Regenerate the fixtures from `juena-zotero/`. For the search fixtures, set
    `JUENA_RAG_TEST_DSN` to a Postgres with pgvector and the right to create databases:
 
    ```bash

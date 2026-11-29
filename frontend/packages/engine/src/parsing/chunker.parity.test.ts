@@ -1,4 +1,4 @@
-// Chunker parity on a real library (local only: needs juena-for-zotero/.data/parity and the bundled
+// Chunker parity on a real library (local only: needs juena-zotero/.data/parity and the bundled
 // tokenizer in apps/zotero/.cache, made by the plugin's build). The TypeScript chunker must give the
 // reference chunker's chunks (.data/parity/sdt/sdt_chunks.jsonl) for all 223 papers: same count, text,
 // heading and pages.

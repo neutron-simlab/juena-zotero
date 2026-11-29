@@ -1,6 +1,6 @@
 // Build the Zotero plugin: copy addon/ to build/addon, bundle src/ into content/panel.js (the chat),
 // content/prefs.js (the settings pane) and content/engine.js (the engine), and zip the result into
-// build/juena-for-zotero.xpi.
+// build/juena-zotero.xpi.
 //
 //   npm run build            (from frontend/apps/zotero, or `npm run build:zotero` in frontend/)
 //   node build.mjs --dev     a development build: unminified, with the dev harness (dev/harness.js)
@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dev = process.argv.includes("--dev");
 const outDir = join(here, "build");
 const addonDir = join(outDir, "addon");
-const xpi = join(outDir, "juena-for-zotero.xpi");
+const xpi = join(outDir, "juena-zotero.xpi");
 
 // Empty build/addon rather than deleting it: in a dev install Zotero points at this folder.
 rmSync(xpi, { force: true });
@@ -153,8 +153,8 @@ await Promise.all([
     define: {
       ...shared.define,
       process: "__juenaProcess",
-      // Dev builds only: where the probes read the Blablador key (juena-for-zotero/.env, read by code,
-      // never logged) and the local test data (juena-for-zotero/.data). Empty in a release build.
+      // Dev builds only: where the probes read the Blablador key (juena-zotero/.env, read by code,
+      // never logged) and the local test data (juena-zotero/.data). Empty in a release build.
       __JUENA_DEV_ENV_FILE__: JSON.stringify(dev ? join(here, "../../../.env") : ""),
       __JUENA_DEV_DATA_DIR__: JSON.stringify(dev ? join(here, "../../../.data") : ""),
     },

@@ -1,5 +1,5 @@
 /// <reference path="../../sqlite/src/gecko.d.ts" />
-// JüNA for Zotero's engine: one instance per Zotero process, started by the plugin's bootstrap in a
+// JüNA-Zotero's engine: one instance per Zotero process, started by the plugin's bootstrap in a
 // hidden chrome window (Firefox's HiddenFrame). Windows reach it as Zotero.JuenaZotero.engine.
 
 import type { HostEnv } from "./host.ts";

@@ -1,5 +1,5 @@
 // What one run knows about its message: juena-core's per-message model and level, plus what
-// juena-for-zotero adds (the scope, web search, attached images). Set by the run service from what
+// juena-zotero adds (the scope, web search, attached images). Set by the run service from what
 // the panel sent before the message, and read by the tools and middleware through runtime.context
 // (never through AsyncLocalStorage, which Zotero does not have).
 

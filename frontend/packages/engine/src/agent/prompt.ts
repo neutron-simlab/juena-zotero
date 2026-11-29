@@ -8,7 +8,7 @@ import { contextOf, zoteroContext } from "./runContext.ts";
 import { LIBRARY, type Scope, scopeKind } from "./scope.ts";
 
 /** The Python version's SYSTEM.md, plus `library_survey` (step 2). */
-export const SYSTEM = `You are JüNA for Zotero, a research assistant working inside the user's Zotero library. You can read the library and the text of indexed PDFs. You cannot change anything in Zotero, so never claim to have saved, tagged, moved or edited an item.
+export const SYSTEM = `You are JüNA-Zotero, a research assistant working inside the user's Zotero library. You can read the library and the text of indexed PDFs. You cannot change anything in Zotero, so never claim to have saved, tagged, moved or edited an item.
 
 ## How to find evidence
 

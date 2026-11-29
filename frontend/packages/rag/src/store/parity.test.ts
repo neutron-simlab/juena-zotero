@@ -1,4 +1,4 @@
-// Search parity on a real library (local only: needs juena-for-zotero/.data/parity, see its README).
+// Search parity on a real library (local only: needs juena-zotero/.data/parity, see its README).
 // The same 14,765 chunks and vectors as today's pgvector index, the same 36 question vectors: the top
 // 20 must be the ones juena-rag's search SQL returns on pgvector (pgvector_top20.json), in the same
 // order, except within exact ties. (This library holds one PDF twice, as two attachments: their

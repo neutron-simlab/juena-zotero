@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.4.0",
   "type": "module",
-  "description": "JüNA for Zotero as a Zotero 10 plugin: the chat beside the PDF, a JüNA window, a settings pane, and the engine that indexes and answers inside Zotero.",
+  "description": "JüNA-Zotero as a Zotero 10 plugin: the chat beside the PDF, a JüNA window, a settings pane, and the engine that indexes and answers inside Zotero.",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit",

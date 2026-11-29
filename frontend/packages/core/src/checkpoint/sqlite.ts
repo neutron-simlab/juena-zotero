@@ -228,7 +228,7 @@ export class SqliteSaver extends BaseCheckpointSaver {
   /**
    * After a run: keep only the chat's latest checkpoint and its pending writes. The conversation is
    * in that checkpoint's messages; the older checkpoints are LangGraph's step history, which
-   * juena-for-zotero never reads. While a question is pending (an interrupt), the latest checkpoint
+   * juena-zotero never reads. While a question is pending (an interrupt), the latest checkpoint
    * of every namespace stays too, so a subagent can resume where it asked; otherwise subagents'
    * checkpoints go as well.
    */
