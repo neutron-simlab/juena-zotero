@@ -1,0 +1,121 @@
+{
+ "SCHEMA_VERSION": 1,
+ "CHUNK_COLUMNS": [
+  "category",
+  "chunk_kind",
+  "language",
+  "source_uri",
+  "text"
+ ],
+ "ChunkKind": [
+  "text",
+  "table",
+  "equation",
+  "code_block"
+ ],
+ "ArtifactFormat": [
+  "docling-json",
+  "markdown"
+ ],
+ "chunk_ids": [
+  {
+   "source_id": "kws1-manual",
+   "revision": "v3",
+   "index": 0,
+   "id": "7f2899e4a896c9d56af0a430b9a4de378a01f81ccb28314718073af9d75a6bd8"
+  },
+  {
+   "source_id": "zotero:GLXEN4KX",
+   "revision": "3f2a9c1d0b7e4a65",
+   "index": 17,
+   "id": "750ec310fd605fa2d63d7ded1ba486d982b3f7dce8242484d4b242ce5051a34c"
+  },
+  {
+   "source_id": "ünïcödé/source",
+   "revision": "rév",
+   "index": 2,
+   "id": "7a95e9435c1f7aa6c42f7f6c6a7e8cf851e7af5dbcb413bcb5a52cf303ed7d55"
+  },
+  {
+   "source_id": "a\u0000b",
+   "revision": "c",
+   "index": 1,
+   "id": "3cb468b43c4b77d09a74bab00840e1a82817814573e3cd0dfba7867584db3214"
+  },
+  {
+   "source_id": "",
+   "revision": "",
+   "index": 0,
+   "id": "eadb6c511e574df8ca19d1b205a972ea31770dc39c5056fb00c939557bdb72e1"
+  },
+  {
+   "source_id": "zotero:ABCDEFGH",
+   "revision": "r",
+   "index": 123456,
+   "id": "b723cd4e317255c3d3c02994c3a29ae18195ff62716de7028ac77a1f28bb0ce4"
+  }
+ ],
+ "content_hashes": [
+  {
+   "text": "",
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "text": "hello",
+   "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+  },
+  {
+   "text": "Ünïcödé — “quotes”",
+   "hash": "90dbe7c329cf794971a12a32a02dfb0a3ae7ea21762701c49b620b8459c4ecc0"
+  },
+  {
+   "text": "数学公式",
+   "hash": "17c5691125e57a2136d07529abb057c82701ce71240bdf4cb82d14ab7ec3b1d0"
+  },
+  {
+   "text": "emoji 🧪",
+   "hash": "4dd3413b881216cf3669a0753d9ccc25c68b389f7a57d6c7b1b84610e5d44698"
+  },
+  {
+   "text": "line\nbreak\r\n",
+   "hash": "46875b10a3120d1c4c5d4440f66999200d6168a6952544e55172e0ea8be35953"
+  },
+  {
+   "text": " padded ",
+   "hash": "fcbb3c58e90dce60fdf595f69c4ff76f307995fd461219fd7d50383a84571338"
+  }
+ ],
+ "check_range": [
+  {
+   "start": null,
+   "end": null,
+   "error": null
+  },
+  {
+   "start": 1,
+   "end": null,
+   "error": null
+  },
+  {
+   "start": null,
+   "end": 2,
+   "error": "`end_line` is set but `start_line` is not"
+  },
+  {
+   "start": 3,
+   "end": 2,
+   "error": "`start_line` (3) is after `end_line` (2) -- the range is empty"
+  },
+  {
+   "start": 2,
+   "end": 2,
+   "error": null
+  },
+  {
+   "start": 1,
+   "end": 5,
+   "error": null
+  }
+ ],
+ "version": "0.0.1"
+}

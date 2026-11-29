@@ -1,0 +1,16 @@
+{
+  "name": "@juena-zotero/sqlite",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "One SQLite interface for the engine: Zotero's (Firefox's Sqlite.sys.mjs) in the plugin, node:sqlite in tests.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gecko": "./src/gecko.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

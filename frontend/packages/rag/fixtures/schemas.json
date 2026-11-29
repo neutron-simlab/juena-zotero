@@ -1,0 +1,4376 @@
+{
+ "SourceMetadata": {
+  "additionalProperties": false,
+  "description": "One document, one revision, and the file it was parsed from.",
+  "properties": {
+   "source_id": {
+    "minLength": 1,
+    "title": "Source Id",
+    "type": "string"
+   },
+   "category": {
+    "minLength": 1,
+    "title": "Category",
+    "type": "string"
+   },
+   "revision": {
+    "minLength": 1,
+    "title": "Revision",
+    "type": "string"
+   },
+   "title": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Title"
+   },
+   "authors": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Authors",
+    "type": "array"
+   },
+   "artifact_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Uri"
+   },
+   "artifact_format": {
+    "anyOf": [
+     {
+      "enum": [
+       "docling-json",
+       "markdown"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Format"
+   },
+   "artifact_hash": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Hash"
+   },
+   "parser": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Parser"
+   }
+  },
+  "required": [
+   "source_id",
+   "category",
+   "revision"
+  ],
+  "title": "SourceMetadata",
+  "type": "object"
+ },
+ "Table": {
+  "additionalProperties": false,
+  "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+  "properties": {
+   "table_ref": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Table Ref"
+   },
+   "table_title": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Table Title"
+   },
+   "column_descriptors": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Column Descriptors",
+    "type": "array"
+   },
+   "rows": {
+    "items": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "title": "Rows",
+    "type": "array"
+   },
+   "row_offset": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Row Offset"
+   },
+   "n_rows": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "N Rows"
+   }
+  },
+  "title": "Table",
+  "type": "object"
+ },
+ "Equation": {
+  "additionalProperties": false,
+  "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+  "properties": {
+   "latex": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Latex"
+   },
+   "label": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Label"
+   }
+  },
+  "title": "Equation",
+  "type": "object"
+ },
+ "PageProvenance": {
+  "additionalProperties": false,
+  "description": "Where on a page a chunk physically sat.",
+  "properties": {
+   "page_no": {
+    "title": "Page No",
+    "type": "integer"
+   },
+   "bbox": {
+    "anyOf": [
+     {
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Bbox"
+   },
+   "charspan": {
+    "anyOf": [
+     {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Charspan"
+   }
+  },
+  "required": [
+   "page_no"
+  ],
+  "title": "PageProvenance",
+  "type": "object"
+ },
+ "Chunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "One piece of text. Subclass it to add category-specific fields.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "Chunk",
+  "type": "object"
+ },
+ "LayoutChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A chunk from a document whose original layout was preserved.\n\nWhich node it was, which page it sat on, and where on that page -- and, for\nevery laid-out category alike, when and by whom it was published. **Not a\ncategory** -- undecorated, so it never registers; it exists to be inherited.\n\nNamed for what it holds rather than for a parser: any layout-aware converter\nproduces these. A Markdown-sourced paper inherits it and leaves the three\nanchors empty, using ``start_line``/``end_line`` from the base instead.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "LayoutChunk",
+  "type": "object"
+ },
+ "PaperChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A published paper or preprint.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "paper",
+    "default": "paper",
+    "title": "Category",
+    "type": "string"
+   },
+   "doi": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Doi"
+   },
+   "venue": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Venue"
+   },
+   "section": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Section"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "PaperChunk",
+  "type": "object"
+ },
+ "BookChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A book, whole or one chapter of it.\n\nThe source's ``title`` is always the book's, however the book was split.\n``chapter_title`` names the chapter; ``ref_chapter`` is only how it is cited.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "book",
+    "default": "book",
+    "title": "Category",
+    "type": "string"
+   },
+   "isbn": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Isbn"
+   },
+   "chapter_title": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Chapter Title"
+   },
+   "ref_chapter": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Ref Chapter"
+   },
+   "editors": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Editors",
+    "type": "array"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "BookChunk",
+  "type": "object"
+ },
+ "CodeChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Source code, or documentation beside it in a repository.\n\nInherits :class:`Chunk`, not :class:`LayoutChunk`: a source file has no pages,\nonly lines and character offsets.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "category": {
+    "const": "code",
+    "default": "code",
+    "title": "Category",
+    "type": "string"
+   },
+   "symbol": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Symbol"
+   },
+   "is_doc": {
+    "default": false,
+    "title": "Is Doc",
+    "type": "boolean"
+   },
+   "start_index": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Index"
+   },
+   "end_index": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Index"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "CodeChunk",
+  "type": "object"
+ },
+ "ManualChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "An instrument or software manual.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "manual",
+    "default": "manual",
+    "title": "Category",
+    "type": "string"
+   },
+   "instrument": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Instrument"
+   },
+   "manual_version": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Manual Version"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "ManualChunk",
+  "type": "object"
+ },
+ "ReportChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A technical report, experiment report or internal note.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "report",
+    "default": "report",
+    "title": "Category",
+    "type": "string"
+   },
+   "report_number": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Report Number"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "ReportChunk",
+  "type": "object"
+ },
+ "DatasetChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A dataset's description or README. The measurement data is not chunked.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "dataset",
+    "default": "dataset",
+    "title": "Category",
+    "type": "string"
+   },
+   "doi": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Doi"
+   },
+   "instrument": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Instrument"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "DatasetChunk",
+  "type": "object"
+ },
+ "PresentationChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "PageProvenance": {
+    "additionalProperties": false,
+    "description": "Where on a page a chunk physically sat.",
+    "properties": {
+     "page_no": {
+      "title": "Page No",
+      "type": "integer"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Bbox"
+     },
+     "charspan": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Charspan"
+     }
+    },
+    "required": [
+     "page_no"
+    ],
+    "title": "PageProvenance",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Slides. A slide number is a page number, so it is ``pages`` from\n:class:`LayoutChunk` -- not a second field meaning the same thing.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "doc_item_refs": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Doc Item Refs",
+    "type": "array"
+   },
+   "pages": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Pages",
+    "type": "array"
+   },
+   "provenance": {
+    "items": {
+     "$ref": "#/$defs/PageProvenance"
+    },
+    "title": "Provenance",
+    "type": "array"
+   },
+   "year": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Year"
+   },
+   "publisher": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Publisher"
+   },
+   "category": {
+    "const": "presentation",
+    "default": "presentation",
+    "title": "Category",
+    "type": "string"
+   },
+   "event": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Event"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "PresentationChunk",
+  "type": "object"
+ },
+ "WikiChunk": {
+  "$defs": {
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A wiki or documentation-site page.\n\nEmpty on purpose: its address is already ``source_uri`` and its position\nalready ``heading_path``. Inherits :class:`Chunk`, not :class:`LayoutChunk` --\na wiki page is Markdown, with no layout anchors to carry.",
+  "properties": {
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "chunk_kind": {
+    "default": "text",
+    "enum": [
+     "text",
+     "table",
+     "equation",
+     "code_block"
+    ],
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "table": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Table"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "equation": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Equation"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "heading_path": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Heading Path",
+    "type": "array"
+   },
+   "start_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Start Line"
+   },
+   "end_line": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "End Line"
+   },
+   "category": {
+    "const": "wiki",
+    "default": "wiki",
+    "title": "Category",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "WikiChunk",
+  "type": "object"
+ },
+ "SourceRow": {
+  "description": "One row of the `sources` table -- a database row, not a declaration.\n\nDeliberately not a subclass of :class:`SourceMetadata`, for the same reason\n:class:`ChunkRow` is not a subclass of :class:`Chunk`: the two mean different\nthings at different moments, even though most fields overlap.\n\nTwo differences beyond a rename:\n\n- ``active_revision`` replaces ``revision``. ``SourceMetadata.revision`` is\n  the version a caller is submitting *right now*; ``active_revision`` is\n  whichever revision is currently live. The atomic replace can briefly make\n  the two differ -- the new revision is written before the pointer moves.\n- ``updated_at`` has no equivalent on the input side; nobody submits it, the\n  store sets it.\n\nRead leniently on purpose -- ``artifact_format`` widened to a plain string --\nso a row written by a newer version of this package stays readable by an\nolder one. Does not repeat ``SourceMetadata``'s\nartifact-format validator either: that rule guards what a caller may submit,\nnot what a routine read is allowed to see.",
+  "properties": {
+   "source_id": {
+    "title": "Source Id",
+    "type": "string"
+   },
+   "category": {
+    "title": "Category",
+    "type": "string"
+   },
+   "active_revision": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Active Revision"
+   },
+   "title": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Title"
+   },
+   "authors": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Authors",
+    "type": "array"
+   },
+   "artifact_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Uri"
+   },
+   "artifact_format": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Format"
+   },
+   "artifact_hash": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Artifact Hash"
+   },
+   "parser": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Parser"
+   },
+   "chunk_count": {
+    "default": 0,
+    "title": "Chunk Count",
+    "type": "integer"
+   },
+   "updated_at": {
+    "format": "date-time",
+    "title": "Updated At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "source_id",
+   "category",
+   "updated_at"
+  ],
+  "title": "SourceRow",
+  "type": "object"
+ },
+ "ChunkRow": {
+  "description": "One row of the `chunks` table -- a database row, not a chunk.\n\nDeliberately not a subclass of :class:`Chunk`, though the category classes\nare: inheriting would make a stored row valid batch input. Declares its own\n``text``/``source_uri``/``language`` rather than sharing a base with\n:class:`Chunk` -- what identifies *which* chunk this is is the trio below,\nnot those three, so there was nothing that needed to be shared.\n\nRead leniently on purpose -- no ``extra=\"forbid\"``, and ``chunk_kind``\nwidened to a plain string -- so a row written by a newer version of this\npackage stays readable by an older one.\n\n**No vector field, deliberately.** The row has an ``embedding`` column, but\nnothing in Python reads it: search runs in SQL and only ever returns text.\nMaterialising 4096 floats costs roughly 130 kB per row as Python objects --\neight times what it occupies in the database -- so carrying it here would be\npaid on every read for a value no caller uses. ``Chunk`` omits it for a\ndifferent reason: the package embeds, so a caller who could supply a vector\ncould supply one from the wrong model.\n\n``extra`` keeps its name from the database column. It holds every chunk field\nwithout a column of its own -- the table, the equation, the heading path, the\nline range, and whatever the category class added.",
+  "properties": {
+   "source_id": {
+    "title": "Source Id",
+    "type": "string"
+   },
+   "source_revision": {
+    "title": "Source Revision",
+    "type": "string"
+   },
+   "chunk_index": {
+    "title": "Chunk Index",
+    "type": "integer"
+   },
+   "chunk_id": {
+    "title": "Chunk Id",
+    "type": "string"
+   },
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "category": {
+    "title": "Category",
+    "type": "string"
+   },
+   "chunk_kind": {
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "content_hash": {
+    "title": "Content Hash",
+    "type": "string"
+   },
+   "extra": {
+    "additionalProperties": true,
+    "title": "Extra",
+    "type": "object"
+   },
+   "embedding_model": {
+    "title": "Embedding Model",
+    "type": "string"
+   },
+   "schema_version": {
+    "title": "Schema Version",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "source_id",
+   "source_revision",
+   "chunk_index",
+   "chunk_id",
+   "text",
+   "category",
+   "chunk_kind",
+   "content_hash",
+   "embedding_model",
+   "schema_version"
+  ],
+  "title": "ChunkRow",
+  "type": "object"
+ },
+ "SearchHit": {
+  "description": "A stored chunk, and how far the query landed from it.\n\nA subclass rather than a narrower copy, because a hit *is* a row -- the same\nfields, read the same leniently, reconstructed into a typed chunk by the same\n``parse_chunk(hit.category, {…, **hit.extra})``. Only the distance is new.",
+  "properties": {
+   "source_id": {
+    "title": "Source Id",
+    "type": "string"
+   },
+   "source_revision": {
+    "title": "Source Revision",
+    "type": "string"
+   },
+   "chunk_index": {
+    "title": "Chunk Index",
+    "type": "integer"
+   },
+   "chunk_id": {
+    "title": "Chunk Id",
+    "type": "string"
+   },
+   "text": {
+    "title": "Text",
+    "type": "string"
+   },
+   "source_uri": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Source Uri"
+   },
+   "language": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Language"
+   },
+   "category": {
+    "title": "Category",
+    "type": "string"
+   },
+   "chunk_kind": {
+    "title": "Chunk Kind",
+    "type": "string"
+   },
+   "content_hash": {
+    "title": "Content Hash",
+    "type": "string"
+   },
+   "extra": {
+    "additionalProperties": true,
+    "title": "Extra",
+    "type": "object"
+   },
+   "embedding_model": {
+    "title": "Embedding Model",
+    "type": "string"
+   },
+   "schema_version": {
+    "title": "Schema Version",
+    "type": "integer"
+   },
+   "distance": {
+    "title": "Distance",
+    "type": "number"
+   },
+   "rerank_score": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Rerank Score"
+   }
+  },
+  "required": [
+   "source_id",
+   "source_revision",
+   "chunk_index",
+   "chunk_id",
+   "text",
+   "category",
+   "chunk_kind",
+   "content_hash",
+   "embedding_model",
+   "schema_version",
+   "distance"
+  ],
+  "title": "SearchHit",
+  "type": "object"
+ },
+ "SearchResult": {
+  "$defs": {
+   "SearchHit": {
+    "description": "A stored chunk, and how far the query landed from it.\n\nA subclass rather than a narrower copy, because a hit *is* a row -- the same\nfields, read the same leniently, reconstructed into a typed chunk by the same\n``parse_chunk(hit.category, {…, **hit.extra})``. Only the distance is new.",
+    "properties": {
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "source_revision": {
+      "title": "Source Revision",
+      "type": "string"
+     },
+     "chunk_index": {
+      "title": "Chunk Index",
+      "type": "integer"
+     },
+     "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "source_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Source Uri"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Language"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "chunk_kind": {
+      "title": "Chunk Kind",
+      "type": "string"
+     },
+     "content_hash": {
+      "title": "Content Hash",
+      "type": "string"
+     },
+     "extra": {
+      "additionalProperties": true,
+      "title": "Extra",
+      "type": "object"
+     },
+     "embedding_model": {
+      "title": "Embedding Model",
+      "type": "string"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "distance": {
+      "title": "Distance",
+      "type": "number"
+     },
+     "rerank_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rerank Score"
+     }
+    },
+    "required": [
+     "source_id",
+     "source_revision",
+     "chunk_index",
+     "chunk_id",
+     "text",
+     "category",
+     "chunk_kind",
+     "content_hash",
+     "embedding_model",
+     "schema_version",
+     "distance"
+    ],
+    "title": "SearchHit",
+    "type": "object"
+   },
+   "SourceRow": {
+    "description": "One row of the `sources` table -- a database row, not a declaration.\n\nDeliberately not a subclass of :class:`SourceMetadata`, for the same reason\n:class:`ChunkRow` is not a subclass of :class:`Chunk`: the two mean different\nthings at different moments, even though most fields overlap.\n\nTwo differences beyond a rename:\n\n- ``active_revision`` replaces ``revision``. ``SourceMetadata.revision`` is\n  the version a caller is submitting *right now*; ``active_revision`` is\n  whichever revision is currently live. The atomic replace can briefly make\n  the two differ -- the new revision is written before the pointer moves.\n- ``updated_at`` has no equivalent on the input side; nobody submits it, the\n  store sets it.\n\nRead leniently on purpose -- ``artifact_format`` widened to a plain string --\nso a row written by a newer version of this package stays readable by an\nolder one. Does not repeat ``SourceMetadata``'s\nartifact-format validator either: that rule guards what a caller may submit,\nnot what a routine read is allowed to see.",
+    "properties": {
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "active_revision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Active Revision"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Title"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "artifact_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Uri"
+     },
+     "artifact_format": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Format"
+     },
+     "artifact_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Hash"
+     },
+     "parser": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Parser"
+     },
+     "chunk_count": {
+      "default": 0,
+      "title": "Chunk Count",
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source_id",
+     "category",
+     "updated_at"
+    ],
+    "title": "SourceRow",
+    "type": "object"
+   }
+  },
+  "description": "The hits, and the documents they came from.\n\nTwo lists rather than one, mirroring :class:`~juena_rag.schema.boundary.ChunkBatch`\non the write side: a handful of documents usually carry many hits, and a\ncaller often needs ``artifact_format`` and ``title``, which live on the\nsource. Join them with :meth:`source_of`.",
+  "properties": {
+   "sources": {
+    "items": {
+     "$ref": "#/$defs/SourceRow"
+    },
+    "title": "Sources",
+    "type": "array"
+   },
+   "hits": {
+    "items": {
+     "$ref": "#/$defs/SearchHit"
+    },
+    "title": "Hits",
+    "type": "array"
+   },
+   "reranked_by": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Reranked By"
+   },
+   "rerank_error": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Rerank Error"
+   }
+  },
+  "title": "SearchResult",
+  "type": "object"
+ },
+ "ChunkBatch": {
+  "$defs": {
+   "Chunk": {
+    "additionalProperties": false,
+    "description": "One piece of text. Subclass it to add category-specific fields.",
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "source_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Source Uri"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Language"
+     },
+     "chunk_kind": {
+      "default": "text",
+      "enum": [
+       "text",
+       "table",
+       "equation",
+       "code_block"
+      ],
+      "title": "Chunk Kind",
+      "type": "string"
+     },
+     "table": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Table"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "equation": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Equation"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "heading_path": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Heading Path",
+      "type": "array"
+     },
+     "start_line": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Start Line"
+     },
+     "end_line": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End Line"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "Chunk",
+    "type": "object"
+   },
+   "Equation": {
+    "additionalProperties": false,
+    "description": "The formula itself. The chunk's ``text`` carries the prose around it.\n\nNobody searches for the LaTeX; they search for *differential scattering cross\nsection*, which is in the sentence introducing the formula, not the formula.\nA caller who cannot translate a formula to words may instead leave the\nsentence intact and mark the formula's position with a placeholder, e.g.\n``$EQUATION$`` -- one chunk carries at most one equation, so the marker never\nneeds a number.\n\nNot every formula needs this structure -- a formula can sit as ordinary\ncharacters inside a plain ``chunk_kind=\"text\"`` chunk with no ``Equation`` at\nall. Reach for this only when a formula is worth citing on its own. If a\npassage has more than one such formula, split into one chunk per formula,\neach repeating enough prose to stand alone -- the same pattern a table row\nuses to repeat its header.",
+    "properties": {
+     "latex": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Latex"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Label"
+     }
+    },
+    "title": "Equation",
+    "type": "object"
+   },
+   "SourceMetadata": {
+    "additionalProperties": false,
+    "description": "One document, one revision, and the file it was parsed from.",
+    "properties": {
+     "source_id": {
+      "minLength": 1,
+      "title": "Source Id",
+      "type": "string"
+     },
+     "category": {
+      "minLength": 1,
+      "title": "Category",
+      "type": "string"
+     },
+     "revision": {
+      "minLength": 1,
+      "title": "Revision",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Title"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "artifact_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Uri"
+     },
+     "artifact_format": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling-json",
+         "markdown"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Format"
+     },
+     "artifact_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Artifact Hash"
+     },
+     "parser": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Parser"
+     }
+    },
+    "required": [
+     "source_id",
+     "category",
+     "revision"
+    ],
+    "title": "SourceMetadata",
+    "type": "object"
+   },
+   "Table": {
+    "additionalProperties": false,
+    "description": "The table this chunk came from -- all of it, or a window of its rows.\n\nThere is no separate kind for a single row. How many rows go in a chunk is a\nchunking decision, and chunking belongs to the caller; this only records what\nthey decided::\n\n    whole 3-row table   rows=[[…],[…],[…]]  row_offset=0   n_rows=3\n    one row of 200      rows=[[\"4\",\"600\"]]  row_offset=42  n_rows=200\n    a window of 20      rows=[…20 lists…]   row_offset=40  n_rows=200",
+    "properties": {
+     "table_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Ref"
+     },
+     "table_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Table Title"
+     },
+     "column_descriptors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Column Descriptors",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "row_offset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Row Offset"
+     },
+     "n_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "N Rows"
+     }
+    },
+    "title": "Table",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A complete statement about one source: its metadata and its chunks.",
+  "properties": {
+   "source": {
+    "$ref": "#/$defs/SourceMetadata"
+   },
+   "chunks": {
+    "items": {
+     "$ref": "#/$defs/Chunk"
+    },
+    "title": "Chunks",
+    "type": "array"
+   },
+   "mode": {
+    "default": "replace",
+    "enum": [
+     "replace",
+     "upsert"
+    ],
+    "title": "Mode",
+    "type": "string"
+   }
+  },
+  "required": [
+   "source",
+   "chunks"
+  ],
+  "title": "ChunkBatch",
+  "type": "object"
+ },
+ "SearchRequest": {
+  "additionalProperties": false,
+  "description": "One question and the filters to ask it under -- the body of ``POST /v1/search``.\n\nEvery field is named for the ``Store.search`` argument it becomes, so the JSON\nand the Python call read the same. Defined here rather than in the service so\nthat ``HttpStore`` can build one without installing a web framework.",
+  "properties": {
+   "query": {
+    "minLength": 1,
+    "title": "Query",
+    "type": "string"
+   },
+   "sources": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Sources"
+   },
+   "categories": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Categories"
+   },
+   "chunk_kinds": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Chunk Kinds"
+   },
+   "k": {
+    "anyOf": [
+     {
+      "exclusiveMinimum": 0,
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "K"
+   },
+   "n": {
+    "anyOf": [
+     {
+      "exclusiveMinimum": 0,
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "N"
+   },
+   "rerank": {
+    "default": false,
+    "title": "Rerank",
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "query"
+  ],
+  "title": "SearchRequest",
+  "type": "object"
+ }
+}

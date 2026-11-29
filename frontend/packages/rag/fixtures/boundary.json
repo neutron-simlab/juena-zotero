@@ -1,0 +1,618 @@
+{
+ "ChunkBatch": [
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "pages": [
+       1
+      ],
+      "start_line": 1,
+      "end_line": 3
+     }
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown",
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "source_uri": null,
+      "language": null,
+      "chunk_kind": "text",
+      "table": null,
+      "equation": null,
+      "heading_path": [],
+      "start_line": 1,
+      "end_line": 3,
+      "doc_item_refs": [],
+      "pages": [
+       1
+      ],
+      "provenance": [],
+      "year": null,
+      "publisher": null,
+      "category": "paper",
+      "doi": null,
+      "venue": null,
+      "section": null
+     }
+    ],
+    "mode": "replace"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": []
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, mode='replace' with no chunks would delete every chunk of source 'zotero:GLXEN4KX' and report success; use delete_source() to remove a source deliberately"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": [],
+    "mode": "upsert"
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown",
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [],
+    "mode": "upsert"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "pages": [
+       1
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk 0 carries pages but the source names no artifact_uri, so the coordinates point at nothing"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "doc_item_refs": [
+       "#/texts/0"
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk 0 carries doc_item_refs but the source names no artifact_uri, so the coordinates point at nothing"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "provenance": [
+       {
+        "page_no": 2,
+        "bbox": [
+         1,
+         2,
+         3,
+         4
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": null,
+     "artifact_format": null,
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "source_uri": null,
+      "language": null,
+      "chunk_kind": "text",
+      "table": null,
+      "equation": null,
+      "heading_path": [],
+      "start_line": null,
+      "end_line": null,
+      "doc_item_refs": [],
+      "pages": [],
+      "provenance": [
+       {
+        "page_no": 2,
+        "bbox": [
+         1.0,
+         2.0,
+         3.0,
+         4.0
+        ],
+        "charspan": null
+       }
+      ],
+      "year": null,
+      "publisher": null,
+      "category": "paper",
+      "doi": null,
+      "venue": null,
+      "section": null
+     }
+    ],
+    "mode": "replace"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "doc_item_refs": [
+       "#/texts/0"
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk 0 sets doc_item_refs but artifact_format is 'markdown'. An address like '#/texts/0' names one entry of a docling-json tree; a markdown artifact is a flat file with no addressable entries, so record start_line/end_line instead"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///x/document.json",
+     "artifact_format": "docling-json"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "doc_item_refs": [
+       "#/texts/0"
+      ],
+      "pages": [
+       1
+      ]
+     }
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": "file:///x/document.json",
+     "artifact_format": "docling-json",
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "source_uri": null,
+      "language": null,
+      "chunk_kind": "text",
+      "table": null,
+      "equation": null,
+      "heading_path": [],
+      "start_line": null,
+      "end_line": null,
+      "doc_item_refs": [
+       "#/texts/0"
+      ],
+      "pages": [
+       1
+      ],
+      "provenance": [],
+      "year": null,
+      "publisher": null,
+      "category": "paper",
+      "doi": null,
+      "venue": null,
+      "section": null
+     }
+    ],
+    "mode": "replace"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "seminar",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a"
+     }
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "seminar",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": null,
+     "artifact_format": null,
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "source_uri": null,
+      "language": null,
+      "chunk_kind": "text",
+      "table": null,
+      "equation": null,
+      "heading_path": [],
+      "start_line": null,
+      "end_line": null
+     }
+    ],
+    "mode": "replace"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "isbn": "x"
+     }
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "isbn"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "book",
+     "revision": "r1"
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "isbn": "x",
+      "editors": [
+       "E"
+      ]
+     }
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "book",
+     "revision": "r1",
+     "title": null,
+     "authors": [],
+     "artifact_uri": null,
+     "artifact_format": null,
+     "artifact_hash": null,
+     "parser": null
+    },
+    "chunks": [
+     {
+      "text": "a",
+      "source_uri": null,
+      "language": null,
+      "chunk_kind": "text",
+      "table": null,
+      "equation": null,
+      "heading_path": [],
+      "start_line": null,
+      "end_line": null,
+      "doc_item_refs": [],
+      "pages": [],
+      "provenance": [],
+      "year": null,
+      "publisher": null,
+      "category": "book",
+      "isbn": "x",
+      "chapter_title": null,
+      "ref_chapter": null,
+      "editors": [
+       "E"
+      ]
+     }
+    ],
+    "mode": "replace"
+   }
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": [
+     {
+      "text": "a"
+     },
+     {
+      "text": " "
+     }
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source": {
+     "source_id": "zotero:GLXEN4KX",
+     "category": "paper",
+     "revision": "r1",
+     "artifact_uri": "file:///juena/documents/zotero_GLXEN4KX/r1/document.md",
+     "artifact_format": "markdown"
+    },
+    "chunks": [
+     {
+      "text": "a"
+     }
+    ],
+    "mode": "merge"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "mode"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'replace' or 'upsert'"
+    }
+   ]
+  }
+ ],
+ "SearchRequest": [
+  {
+   "input": {
+    "query": "q"
+   },
+   "ok": true,
+   "dump": {
+    "query": "q",
+    "sources": null,
+    "categories": null,
+    "chunk_kinds": null,
+    "k": null,
+    "n": null,
+    "rerank": false
+   }
+  },
+  {
+   "input": {
+    "query": "q",
+    "sources": [
+     "a"
+    ],
+    "categories": [
+     "paper"
+    ],
+    "chunk_kinds": [
+     "text"
+    ],
+    "k": 10,
+    "n": 3,
+    "rerank": true
+   },
+   "ok": true,
+   "dump": {
+    "query": "q",
+    "sources": [
+     "a"
+    ],
+    "categories": [
+     "paper"
+    ],
+    "chunk_kinds": [
+     "text"
+    ],
+    "k": 10,
+    "n": 3,
+    "rerank": true
+   }
+  },
+  {
+   "input": {
+    "query": ""
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "query"
+     ],
+     "type": "string_too_short",
+     "msg": "String should have at least 1 character"
+    }
+   ]
+  },
+  {
+   "input": {
+    "query": "q",
+    "k": 0
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "k"
+     ],
+     "type": "greater_than",
+     "msg": "Input should be greater than 0"
+    }
+   ]
+  },
+  {
+   "input": {
+    "query": "q",
+    "n": -1
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "n"
+     ],
+     "type": "greater_than",
+     "msg": "Input should be greater than 0"
+    }
+   ]
+  },
+  {
+   "input": {
+    "query": "q",
+    "rerank_candidates": 5
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "rerank_candidates"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ ]
+}

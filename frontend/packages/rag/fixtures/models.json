@@ -1,0 +1,1152 @@
+{
+ "SourceMetadata": [
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1"
+   },
+   "ok": true,
+   "dump": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "title": null,
+    "authors": [],
+    "artifact_uri": null,
+    "artifact_format": null,
+    "artifact_hash": null,
+    "parser": null
+   }
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "title": "Search-R1",
+    "authors": [
+     "Jin, Bowen"
+    ],
+    "artifact_uri": "file:///x/document.md",
+    "artifact_format": "markdown",
+    "artifact_hash": "abababababababababababababababababababababababababababababababab",
+    "parser": "zotero-sdt/pdf-14"
+   },
+   "ok": true,
+   "dump": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "title": "Search-R1",
+    "authors": [
+     "Jin, Bowen"
+    ],
+    "artifact_uri": "file:///x/document.md",
+    "artifact_format": "markdown",
+    "artifact_hash": "abababababababababababababababababababababababababababababababab",
+    "parser": "zotero-sdt/pdf-14"
+   }
+  },
+  {
+   "input": {
+    "category": "paper",
+    "revision": "r1"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "source_id"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source_id": "",
+    "category": "paper",
+    "revision": "r1"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "source_id"
+     ],
+     "type": "string_too_short",
+     "msg": "String should have at least 1 character"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source_id": " ",
+    "category": "paper",
+    "revision": "r1"
+   },
+   "ok": true,
+   "dump": {
+    "source_id": " ",
+    "category": "paper",
+    "revision": "r1",
+    "title": null,
+    "authors": [],
+    "artifact_uri": null,
+    "artifact_format": null,
+    "artifact_hash": null,
+    "parser": null
+   }
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "artifact_uri": "file:///x/document.md"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, artifact_uri is set but artifact_format is missing; the retrieval agent branches on the format and cannot read an artifact without it"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "artifact_uri": ""
+   },
+   "ok": true,
+   "dump": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "title": null,
+    "authors": [],
+    "artifact_uri": "",
+    "artifact_format": null,
+    "artifact_hash": null,
+    "parser": null
+   }
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "artifact_format": "markdown"
+   },
+   "ok": true,
+   "dump": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "title": null,
+    "authors": [],
+    "artifact_uri": null,
+    "artifact_format": "markdown",
+    "artifact_hash": null,
+    "parser": null
+   }
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "artifact_format": "pdf"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "artifact_format"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'docling-json' or 'markdown'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "authors": "Jin"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "authors"
+     ],
+     "type": "list_type",
+     "msg": "Input should be a valid list"
+    }
+   ]
+  },
+  {
+   "input": {
+    "source_id": "zotero:GLXEN4KX",
+    "category": "paper",
+    "revision": "r1",
+    "unknown": 1
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "unknown"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ ],
+ "Table": [
+  {
+   "input": {},
+   "ok": true,
+   "dump": {
+    "table_ref": null,
+    "table_title": null,
+    "column_descriptors": [],
+    "rows": [],
+    "row_offset": null,
+    "n_rows": null
+   }
+  },
+  {
+   "input": {
+    "column_descriptors": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "row_offset": 0,
+    "n_rows": 1
+   },
+   "ok": true,
+   "dump": {
+    "table_ref": null,
+    "table_title": null,
+    "column_descriptors": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "row_offset": 0,
+    "n_rows": 1
+   }
+  },
+  {
+   "input": {
+    "rows": [
+     [
+      "1"
+     ]
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `rows` is positional, so `column_descriptors` must name the columns it lines up against; without them the values carry no meaning"
+    }
+   ]
+  },
+  {
+   "input": {
+    "column_descriptors": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1"
+     ]
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, row 0 holds 1 values but `column_descriptors` names 2 columns; rows are positionally aligned, so they must be the same length"
+    }
+   ]
+  },
+  {
+   "input": {
+    "column_descriptors": [
+     "a"
+    ],
+    "rows": [
+     [
+      1
+     ]
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "rows",
+      0,
+      0
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ ],
+ "Equation": [
+  {
+   "input": {},
+   "ok": true,
+   "dump": {
+    "latex": null,
+    "label": null
+   }
+  },
+  {
+   "input": {
+    "latex": "E=mc^2",
+    "label": "(1)"
+   },
+   "ok": true,
+   "dump": {
+    "latex": "E=mc^2",
+    "label": "(1)"
+   }
+  },
+  {
+   "input": {
+    "latex": "x",
+    "nope": true
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "nope"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ ],
+ "PageProvenance": [
+  {
+   "input": {
+    "page_no": 3
+   },
+   "ok": true,
+   "dump": {
+    "page_no": 3,
+    "bbox": null,
+    "charspan": null
+   }
+  },
+  {
+   "input": {
+    "page_no": "3"
+   },
+   "ok": true,
+   "dump": {
+    "page_no": 3,
+    "bbox": null,
+    "charspan": null
+   }
+  },
+  {
+   "input": {
+    "page_no": 3.0
+   },
+   "ok": true,
+   "dump": {
+    "page_no": 3,
+    "bbox": null,
+    "charspan": null
+   }
+  },
+  {
+   "input": {
+    "page_no": 3.5
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "page_no"
+     ],
+     "type": "int_from_float",
+     "msg": "Input should be a valid integer, got a number with a fractional part"
+    }
+   ]
+  },
+  {
+   "input": {},
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "page_no"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  },
+  {
+   "input": {
+    "page_no": 1,
+    "bbox": [
+     1,
+     2.5,
+     3,
+     4
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "page_no": 1,
+    "bbox": [
+     1.0,
+     2.5,
+     3.0,
+     4.0
+    ],
+    "charspan": null
+   }
+  },
+  {
+   "input": {
+    "page_no": 1,
+    "bbox": [
+     1,
+     2,
+     3
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "bbox",
+      3
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  },
+  {
+   "input": {
+    "page_no": 1,
+    "charspan": [
+     "1",
+     "2"
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "page_no": 1,
+    "bbox": null,
+    "charspan": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "input": {
+    "page_no": 1,
+    "bbox": [
+     "a",
+     2,
+     3,
+     4
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "bbox",
+      0
+     ],
+     "type": "float_parsing",
+     "msg": "Input should be a valid number, unable to parse string as a number"
+    }
+   ]
+  }
+ ],
+ "PaperChunk": [
+  {
+   "input": {
+    "text": "hello"
+   },
+   "ok": true,
+   "dump": {
+    "text": "hello",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "   "
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": ""
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "  "
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "\u001c\u001d"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "﻿"
+   },
+   "ok": true,
+   "dump": {
+    "text": "﻿",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "​"
+   },
+   "ok": true,
+   "dump": {
+    "text": "​",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "table"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk_kind='table' requires `table`"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "table",
+    "table": {
+     "column_descriptors": [
+      "a"
+     ],
+     "rows": [
+      [
+       "1"
+      ]
+     ]
+    }
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "table",
+    "table": {
+     "table_ref": null,
+     "table_title": null,
+     "column_descriptors": [
+      "a"
+     ],
+     "rows": [
+      [
+       "1"
+      ]
+     ],
+     "row_offset": null,
+     "n_rows": null
+    },
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "table": {}
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk_kind='text' must not set `table`; a chunk carrying a table should say so, with chunk_kind='table'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "equation",
+    "equation": {
+     "latex": "x"
+    }
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "equation",
+    "table": null,
+    "equation": {
+     "latex": "x",
+     "label": null
+    },
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "equation"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk_kind='equation' requires `equation`"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "equation": {
+     "latex": "x"
+    }
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk_kind='text' must not set `equation`; a chunk carrying a formula should say so, with chunk_kind='equation'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "table",
+    "table": {},
+    "equation": {}
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, chunk_kind='table' must not set `equation`; a chunk carrying a formula should say so, with chunk_kind='equation'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "chunk_kind": "figure"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "chunk_kind"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'text', 'table', 'equation' or 'code_block'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "start_line": 3
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": 3,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "end_line": 3
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `end_line` is set but `start_line` is not"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "start_line": 5,
+    "end_line": 3
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `start_line` (5) is after `end_line` (3) -- the range is empty"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "start_line": "2",
+    "end_line": 4.0
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": 2,
+    "end_line": 4,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": null,
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "heading_path": [
+     "3 Search-R1",
+     "3.1 RL"
+    ],
+    "pages": [
+     4,
+     5
+    ],
+    "provenance": [
+     {
+      "page_no": 4,
+      "bbox": [
+       108,
+       700,
+       504,
+       650
+      ]
+     }
+    ],
+    "year": "2025",
+    "doi": "10.1/x",
+    "venue": "COLM",
+    "section": "3.1 RL",
+    "source_uri": "zotero://select/library/items/ABCD1234",
+    "doc_item_refs": [
+     "#/texts/1"
+    ]
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": "zotero://select/library/items/ABCD1234",
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [
+     "3 Search-R1",
+     "3.1 RL"
+    ],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [
+     "#/texts/1"
+    ],
+    "pages": [
+     4,
+     5
+    ],
+    "provenance": [
+     {
+      "page_no": 4,
+      "bbox": [
+       108.0,
+       700.0,
+       504.0,
+       650.0
+      ],
+      "charspan": null
+     }
+    ],
+    "year": 2025,
+    "publisher": null,
+    "category": "paper",
+    "doi": "10.1/x",
+    "venue": "COLM",
+    "section": "3.1 RL"
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "year": 2025.5
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "year"
+     ],
+     "type": "int_from_float",
+     "msg": "Input should be a valid integer, got a number with a fractional part"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "category": "book"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "category"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'paper'"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "authors": [
+     "Jin"
+    ]
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "authors"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "t",
+    "language": "en",
+    "unknown_field": 1
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "unknown_field"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ ],
+ "BookChunk": [
+  {
+   "input": {
+    "text": "t",
+    "isbn": "9780000000000",
+    "chapter_title": "Ch 1",
+    "editors": [
+     "Ed"
+    ],
+    "publisher": "P"
+   },
+   "ok": true,
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": "P",
+    "category": "book",
+    "isbn": "9780000000000",
+    "chapter_title": "Ch 1",
+    "ref_chapter": null,
+    "editors": [
+     "Ed"
+    ]
+   }
+  },
+  {
+   "input": {
+    "text": "t",
+    "category": "paper"
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [
+      "category"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'book'"
+    }
+   ]
+  }
+ ],
+ "CodeChunk": [
+  {
+   "input": {
+    "text": "def f(): pass",
+    "symbol": "f",
+    "start_index": 0,
+    "end_index": 12,
+    "language": "python"
+   },
+   "ok": true,
+   "dump": {
+    "text": "def f(): pass",
+    "source_uri": null,
+    "language": "python",
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "category": "code",
+    "symbol": "f",
+    "is_doc": false,
+    "start_index": 0,
+    "end_index": 12
+   }
+  },
+  {
+   "input": {
+    "text": "x",
+    "end_index": 3
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `end_index` is set but `start_index` is not"
+    }
+   ]
+  },
+  {
+   "input": {
+    "text": "x",
+    "is_doc": "true"
+   },
+   "ok": true,
+   "dump": {
+    "text": "x",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "category": "code",
+    "symbol": null,
+    "is_doc": true,
+    "start_index": null,
+    "end_index": null
+   }
+  }
+ ]
+}

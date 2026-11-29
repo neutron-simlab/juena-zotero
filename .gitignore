@@ -1,0 +1,19 @@
+# Local configuration and data
+.env
+.data/
+
+# Frontend
+node_modules/
+build/
+# Built plugins, wherever they are copied
+*.xpi
+
+# Zotero plugin dev builds: the dev harness secret, and the cached tokenizer
+frontend/apps/zotero/.dev-token
+frontend/apps/zotero/.cache/
+
+# tools/rag-fixtures runs in juena-rag's Python environment
+__pycache__/
+*.py[cod]
+
+.DS_Store

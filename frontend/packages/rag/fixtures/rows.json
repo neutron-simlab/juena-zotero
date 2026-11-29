@@ -1,0 +1,312 @@
+{
+ "source": {
+  "source_id": "zotero:GLXEN4KX",
+  "category": "paper",
+  "revision": "r1",
+  "title": "Search-R1",
+  "authors": [
+   "Jin, Bowen",
+   "Zeng, Hansi"
+  ],
+  "artifact_uri": "file:///x/document.md",
+  "artifact_format": "markdown",
+  "artifact_hash": "abababababababababababababababababababababababababababababababab",
+  "parser": "zotero-sdt/pdf-14"
+ },
+ "chunks": [
+  {
+   "text": "first",
+   "source_uri": "zotero://select/library/items/ABCD1234",
+   "language": null,
+   "chunk_kind": "text",
+   "table": null,
+   "equation": null,
+   "heading_path": [
+    "Abstract"
+   ],
+   "start_line": 1,
+   "end_line": 4,
+   "doc_item_refs": [],
+   "pages": [
+    1
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      108.0,
+      700.5,
+      504.0,
+      650.0
+     ],
+     "charspan": null
+    }
+   ],
+   "year": 2025,
+   "publisher": null,
+   "category": "paper",
+   "doi": null,
+   "venue": null,
+   "section": "Abstract"
+  },
+  {
+   "text": "table chunk",
+   "source_uri": null,
+   "language": "en",
+   "chunk_kind": "table",
+   "table": {
+    "table_ref": null,
+    "table_title": null,
+    "column_descriptors": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "row_offset": null,
+    "n_rows": null
+   },
+   "equation": null,
+   "heading_path": [],
+   "start_line": null,
+   "end_line": null,
+   "doc_item_refs": [],
+   "pages": [],
+   "provenance": [],
+   "year": null,
+   "publisher": null,
+   "category": "paper",
+   "doi": null,
+   "venue": null,
+   "section": null
+  },
+  {
+   "text": "equation",
+   "source_uri": null,
+   "language": null,
+   "chunk_kind": "equation",
+   "table": null,
+   "equation": {
+    "latex": "x^2",
+    "label": null
+   },
+   "heading_path": [],
+   "start_line": null,
+   "end_line": null,
+   "doc_item_refs": [],
+   "pages": [],
+   "provenance": [],
+   "year": null,
+   "publisher": null,
+   "category": "paper",
+   "doi": null,
+   "venue": "COLM",
+   "section": null
+  }
+ ],
+ "extras": [
+  {
+   "heading_path": [
+    "Abstract"
+   ],
+   "start_line": 1,
+   "end_line": 4,
+   "doc_item_refs": [],
+   "pages": [
+    1
+   ],
+   "provenance": [
+    {
+     "page_no": 1,
+     "bbox": [
+      108.0,
+      700.5,
+      504.0,
+      650.0
+     ]
+    }
+   ],
+   "year": 2025,
+   "section": "Abstract"
+  },
+  {
+   "table": {
+    "column_descriptors": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     [
+      "1",
+      "2"
+     ]
+    ]
+   },
+   "heading_path": [],
+   "doc_item_refs": [],
+   "pages": [],
+   "provenance": []
+  },
+  {
+   "equation": {
+    "latex": "x^2"
+   },
+   "heading_path": [],
+   "doc_item_refs": [],
+   "pages": [],
+   "provenance": [],
+   "venue": "COLM"
+  }
+ ],
+ "rows": [
+  {
+   "chunk_id": "9d872eb64cdb4f831f060e84faef9ca5898185e5cfee36f4c7c4ac163ea4bc39",
+   "source_id": "zotero:GLXEN4KX",
+   "source_revision": "r1",
+   "chunk_index": 0,
+   "category": "paper",
+   "language": null,
+   "chunk_kind": "text",
+   "source_uri": "zotero://select/library/items/ABCD1234",
+   "text": "first",
+   "content_hash": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e",
+   "extra": {
+    "heading_path": [
+     "Abstract"
+    ],
+    "start_line": 1,
+    "end_line": 4,
+    "doc_item_refs": [],
+    "pages": [
+     1
+    ],
+    "provenance": [
+     {
+      "page_no": 1,
+      "bbox": [
+       108.0,
+       700.5,
+       504.0,
+       650.0
+      ]
+     }
+    ],
+    "year": 2025,
+    "section": "Abstract"
+   },
+   "embedding": [
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "embedding_model": "fake-embedder",
+   "schema_version": 1
+  },
+  {
+   "chunk_id": "d596ddf92ff626d97c6ce63b19f775d61e5a5afe250d99c55bb5552424b1e477",
+   "source_id": "zotero:GLXEN4KX",
+   "source_revision": "r1",
+   "chunk_index": 1,
+   "category": "paper",
+   "language": "en",
+   "chunk_kind": "table",
+   "source_uri": null,
+   "text": "table chunk",
+   "content_hash": "b56bbb71c397dcdd3645dbe5cfb431af4f7ae853060edd7787c4d7e0129f33c5",
+   "extra": {
+    "table": {
+     "column_descriptors": [
+      "a",
+      "b"
+     ],
+     "rows": [
+      [
+       "1",
+       "2"
+      ]
+     ]
+    },
+    "heading_path": [],
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": []
+   },
+   "embedding": [
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "embedding_model": "fake-embedder",
+   "schema_version": 1
+  },
+  {
+   "chunk_id": "cdf0d94f49eb19745b9b827fca43db4cd5188c164cf70edf5d45fef78bf3792a",
+   "source_id": "zotero:GLXEN4KX",
+   "source_revision": "r1",
+   "chunk_index": 2,
+   "category": "paper",
+   "language": null,
+   "chunk_kind": "equation",
+   "source_uri": null,
+   "text": "equation",
+   "content_hash": "edfc47701c055a12d3e783874b5158427e89d6d973aebaf09f0e71eb76462073",
+   "extra": {
+    "equation": {
+     "latex": "x^2"
+    },
+    "heading_path": [],
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "venue": "COLM"
+   },
+   "embedding": [
+    0.30000000000000004,
+    0.30000000000000004,
+    0.30000000000000004,
+    0.30000000000000004
+   ],
+   "embedding_model": "fake-embedder",
+   "schema_version": 1
+  }
+ ],
+ "source_row": {
+  "source_id": "zotero:GLXEN4KX",
+  "category": "paper",
+  "title": "Search-R1",
+  "authors": [
+   "Jin, Bowen",
+   "Zeng, Hansi"
+  ],
+  "artifact_uri": "file:///x/document.md",
+  "artifact_format": "markdown",
+  "artifact_hash": "abababababababababababababababababababababababababababababababab",
+  "parser": "zotero-sdt/pdf-14"
+ },
+ "vectors": [
+  [
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  [
+   0.2,
+   0.2,
+   0.2,
+   0.2
+  ],
+  [
+   0.30000000000000004,
+   0.30000000000000004,
+   0.30000000000000004,
+   0.30000000000000004
+  ]
+ ]
+}

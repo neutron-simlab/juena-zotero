@@ -1,0 +1,95 @@
+[
+ {
+  "markdown": "",
+  "chunking": {
+   "max_tokens": 512,
+   "tokenizer": "Qwen/Qwen3-Embedding-8B@1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+   "chunker": "zotero-sdt/1"
+  },
+  "revision": "90db627539eb4427"
+ },
+ {
+  "markdown": "",
+  "chunking": {
+   "max_tokens": 256
+  },
+  "revision": "7a4ecc1054da3358"
+ },
+ {
+  "markdown": "",
+  "chunking": {
+   "b": 1,
+   "a": [
+    1,
+    "ü"
+   ],
+   "c": {
+    "z": null,
+    "y": true
+   }
+  },
+  "revision": "efc18ec1cd8d25c5"
+ },
+ {
+  "markdown": "# Title\n\nText.\n",
+  "chunking": {
+   "max_tokens": 512,
+   "tokenizer": "Qwen/Qwen3-Embedding-8B@1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+   "chunker": "zotero-sdt/1"
+  },
+  "revision": "55cff09bb4ab6604"
+ },
+ {
+  "markdown": "# Title\n\nText.\n",
+  "chunking": {
+   "max_tokens": 256
+  },
+  "revision": "3cb9ad1351188d3e"
+ },
+ {
+  "markdown": "# Title\n\nText.\n",
+  "chunking": {
+   "b": 1,
+   "a": [
+    1,
+    "ü"
+   ],
+   "c": {
+    "z": null,
+    "y": true
+   }
+  },
+  "revision": "78ad4768c61c4745"
+ },
+ {
+  "markdown": "Ünïcödé — 数学 🧪\n",
+  "chunking": {
+   "max_tokens": 512,
+   "tokenizer": "Qwen/Qwen3-Embedding-8B@1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+   "chunker": "zotero-sdt/1"
+  },
+  "revision": "2deeedd42609a204"
+ },
+ {
+  "markdown": "Ünïcödé — 数学 🧪\n",
+  "chunking": {
+   "max_tokens": 256
+  },
+  "revision": "745f1a0ee5d0b04e"
+ },
+ {
+  "markdown": "Ünïcödé — 数学 🧪\n",
+  "chunking": {
+   "b": 1,
+   "a": [
+    1,
+    "ü"
+   ],
+   "c": {
+    "z": null,
+    "y": true
+   }
+  },
+  "revision": "e38a89e1f65354b6"
+ }
+]

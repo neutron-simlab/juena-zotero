@@ -1,0 +1,137 @@
+{
+ "categories": {
+  "code": "CodeChunk",
+  "paper": "PaperChunk",
+  "manual": "ManualChunk",
+  "report": "ReportChunk",
+  "dataset": "DatasetChunk",
+  "presentation": "PresentationChunk",
+  "wiki": "WikiChunk",
+  "book": "BookChunk"
+ },
+ "parse_chunk": [
+  {
+   "category": "paper",
+   "input": {
+    "text": "t",
+    "doi": "10.1/x"
+   },
+   "ok": true,
+   "class": "PaperChunk",
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "paper",
+    "doi": "10.1/x",
+    "venue": null,
+    "section": null
+   }
+  },
+  {
+   "category": "book",
+   "input": {
+    "text": "t",
+    "isbn": "x"
+   },
+   "ok": true,
+   "class": "BookChunk",
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "doc_item_refs": [],
+    "pages": [],
+    "provenance": [],
+    "year": null,
+    "publisher": null,
+    "category": "book",
+    "isbn": "x",
+    "chapter_title": null,
+    "ref_chapter": null,
+    "editors": []
+   }
+  },
+  {
+   "category": "wiki",
+   "input": {
+    "text": "t"
+   },
+   "ok": true,
+   "class": "WikiChunk",
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null,
+    "category": "wiki"
+   }
+  },
+  {
+   "category": "seminar",
+   "input": {
+    "text": "t"
+   },
+   "ok": true,
+   "class": "Chunk",
+   "dump": {
+    "text": "t",
+    "source_uri": null,
+    "language": null,
+    "chunk_kind": "text",
+    "table": null,
+    "equation": null,
+    "heading_path": [],
+    "start_line": null,
+    "end_line": null
+   }
+  },
+  {
+   "category": "seminar",
+   "input": {
+    "text": "t",
+    "pages": [
+     1
+    ]
+   },
+   "ok": false,
+   "error": "category 'seminar' is not registered, so its chunks were validated as a plain Chunk and rejected. Registered categories: ['book', 'code', 'dataset', 'manual', 'paper', 'presentation', 'report', 'wiki']. If you defined a class for this category, check it carries the @register_chunk_class decorator; otherwise define one pinning category='seminar'.\n1 validation error for Chunk\npages\n  Extra inputs are not permitted [type=extra_forbidden, input_value=[1], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.13/v/extra_forbidden"
+  },
+  {
+   "category": "paper",
+   "input": {
+    "text": " "
+   },
+   "ok": false,
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, `text` is empty or only whitespace; embedding it costs a model call and returns a vector that matches everything weakly and nothing well"
+    }
+   ]
+  }
+ ]
+}
