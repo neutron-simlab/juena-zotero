@@ -1,0 +1,17 @@
+{
+  "name": "@juena-zotero/client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Client interface every JüNA view uses (answered by the engine inside Zotero), the chat's stream events, and the shared types.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

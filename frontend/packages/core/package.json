@@ -1,0 +1,29 @@
+{
+  "name": "@juena-zotero/core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The juena-core agent capabilities juena-for-zotero uses, on LangChain.js: per-message models, ask_user, stream events, run control, the SQLite checkpointer, chats; plus the browser shims that let LangChain run inside Zotero.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser/*": "./src/browser/*"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts src/**/*.test.ts && npm run test:checkpointer",
+    "typecheck": "tsc --noEmit -p .",
+    "test:checkpointer": "vitest run --globals src/checkpoint/sqlite.validation.spec.ts"
+  },
+  "dependencies": {
+    "@juena-zotero/sqlite": "*",
+    "@langchain/core": "1.4.1",
+    "@langchain/langgraph": "1.7.4",
+    "@langchain/openai": "1.8.4",
+    "@noble/hashes": "2.4.0",
+    "deepagents": "1.16.5",
+    "langchain": "1.6.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@langchain/langgraph-checkpoint-validation": "1.2.1"
+  }
+}

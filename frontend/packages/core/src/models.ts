@@ -1,0 +1,120 @@
+// juena-core's build_chat_model and juena_for_zotero.agent.models: the Blablador models and how each
+// one's reasoning is switched for a thinking level.
+
+import type { MessageContent } from "@langchain/core/messages";
+import { ChatOpenAI, ChatOpenAICompletions } from "@langchain/openai";
+
+export const BLABLADOR_BASE_URL = "https://api.blablador.fz-juelich.de/v1";
+export const DEFAULT_MODEL = "deepseek-v4.1-flash-at-hzdr";
+
+/** How a model's reasoning is switched: a chat-template flag, `reasoning_effort`, or not at all. */
+export type ReasoningSwitch = "thinking" | "enable_thinking" | "effort" | null;
+
+export interface ModelInfo {
+  id: string;
+  label: string;
+  /** Context window in tokens. */
+  context: number;
+  /** Whether the model accepts images. */
+  vision: boolean;
+  reasoning: ReasoningSwitch;
+}
+
+/** The models JüNA offers, in this order: the default, then the four best for this work. */
+export const CATALOGUE: readonly ModelInfo[] = [
+  { id: DEFAULT_MODEL, label: "DeepSeek V4.1 Flash (HZDR)", context: 900_000, vision: true, reasoning: "thinking" },
+  { id: "alias-kimi-k3-1m", label: "Kimi K3.1 Pro", context: 1_048_576, vision: true, reasoning: "thinking" },
+  { id: "alias-qwen3.8-flash-next", label: "Qwen3.8 Flash Next", context: 940_000, vision: true, reasoning: "enable_thinking" },
+  { id: "alias-huge", label: "MiMo V2.6 Pro (slow, thorough)", context: 1_048_576, vision: true, reasoning: "enable_thinking" },
+  { id: "alias-fast", label: "GPT-OSS 120B (fast)", context: 131_072, vision: false, reasoning: "effort" },
+];
+
+export type Level = "quick" | "balanced" | "deep";
+
+export const findModel = (id: string | null | undefined) => CATALOGUE.find((m) => m.id === id);
+
+/**
+ * The request-body fields that set a model's reasoning for a level. Blablador (vLLM) reads them from
+ * the body; ChatOpenAI cannot add body fields per call, so each combination gets its own instance.
+ * `reasoning=` is never used: it would switch to the Responses API, which Blablador does not serve.
+ */
+export function reasoningFields(model: ModelInfo | undefined, level: Level): Record<string, unknown> {
+  if (!model?.reasoning) return {};
+  const on = level !== "quick";
+  if (model.reasoning === "effort") return { reasoning_effort: { quick: "low", balanced: "medium", deep: "high" }[level] };
+  return { chat_template_kwargs: { [model.reasoning]: on } };
+}
+
+export interface ModelSettings {
+  apiKey: string;
+  baseURL: string;
+  /** The fetch to use (inside Zotero: the engine's, which has network access). */
+  fetch?: typeof fetch;
+}
+
+/** juena-core's settings for every chat model (reasoning tokens count against max_tokens). */
+export const MAX_TOKENS = 16_384;
+export const TIMEOUT_MS = 120_000;
+export const MAX_RETRIES = 2;
+
+/** LangChain's own count when tiktoken is unavailable: characters / 4. */
+function approximateTokens(content: MessageContent): number {
+  const text = typeof content === "string"
+    ? content
+    : content.map((block) => (typeof block === "string" ? block : block.type === "text" && "text" in block ? String(block.text) : "")).join("");
+  return Math.ceil(text.length / 4);
+}
+
+/** The Chat Completions client (the only API Blablador serves), counting tokens approximately. */
+class BlabladorCompletions extends ChatOpenAICompletions {
+  override async getNumTokens(content: MessageContent): Promise<number> {
+    return approximateTokens(content);
+  }
+}
+
+/**
+ * ChatOpenAI for Blablador, counting tokens as LangChain does when tiktoken is unavailable
+ * (characters / 4). LangChain otherwise downloads tiktoken's vocabulary from tiktoken.pages.dev on
+ * first use, retrying with backoff for minutes when it cannot. Inside Zotero's engine window there
+ * is no network for that, so every invoke() of a streaming model (which estimates its usage after
+ * the stream) waited on the download; and Blablador's models do not use OpenAI's tokenizer anyway.
+ * ChatOpenAI hands calls to an inner Chat Completions client, so both count this way.
+ */
+export class BlabladorChatModel extends ChatOpenAI {
+  constructor(fields: ConstructorParameters<typeof ChatOpenAI>[0]) {
+    super({ ...fields, completions: new BlabladorCompletions(fields) } as ConstructorParameters<typeof ChatOpenAI>[0]);
+  }
+  override async getNumTokens(content: MessageContent): Promise<number> {
+    return approximateTokens(content);
+  }
+}
+
+const cache = new Map<string, ChatOpenAI>();
+
+/** One chat model per (settings, model, level); rebuilt when the settings change. */
+export function buildChatModel(settings: ModelSettings, modelId: string, level: Level, temperature = 0.1): ChatOpenAI {
+  const key = JSON.stringify([settings.baseURL, settings.apiKey.length, settings.apiKey.slice(-4), modelId, level, temperature]);
+  let model = cache.get(key);
+  if (!model) {
+    model = new BlabladorChatModel({
+      model: modelId,
+      apiKey: settings.apiKey,
+      // The OpenAI SDK refuses browser-like hosts; the engine is privileged code holding the user's
+      // own key, not a web page.
+      configuration: { baseURL: settings.baseURL, dangerouslyAllowBrowser: true, ...(settings.fetch ? { fetch: settings.fetch } : {}) },
+      maxTokens: MAX_TOKENS,
+      timeout: TIMEOUT_MS,
+      maxRetries: MAX_RETRIES,
+      streaming: true,
+      temperature,
+      modelKwargs: reasoningFields(findModel(modelId), level),
+    });
+    cache.set(key, model);
+  }
+  return model;
+}
+
+/** Drop every cached model (the key, endpoint or catalogue changed). */
+export function forgetChatModels(): void {
+  cache.clear();
+}
