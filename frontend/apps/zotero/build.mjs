@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,10 +30,12 @@ cpSync(join(here, "addon"), addonDir, { recursive: true });
 // packages/engine/src/parsing/tokenizer.ts): from .cache/, else from the local Hugging Face cache,
 // else downloaded once. Shipped as content/tokenizer/.
 const TOKENIZER = { repo: "Qwen/Qwen3-Embedding-8B", revision: "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af" };
+// Its LICENSE (Apache-2.0) ships with it.
+const TOKENIZER_FILES = ["tokenizer.json", "tokenizer_config.json", "LICENSE"];
 async function ensureTokenizer() {
   const dir = join(here, ".cache", `${TOKENIZER.repo.replace("/", "--")}@${TOKENIZER.revision}`);
   mkdirSync(dir, { recursive: true });
-  for (const file of ["tokenizer.json", "tokenizer_config.json"]) {
+  for (const file of TOKENIZER_FILES) {
     const target = join(dir, file);
     if (existsSync(target)) continue;
     const hfCache = join(homedir(), ".cache/huggingface/hub", `models--${TOKENIZER.repo.replace("/", "--")}`, "snapshots", TOKENIZER.revision, file);
@@ -47,7 +49,7 @@ async function ensureTokenizer() {
     writeFileSync(target, Buffer.from(await response.arrayBuffer()));
   }
   mkdirSync(join(addonDir, "content/tokenizer"), { recursive: true });
-  for (const file of ["tokenizer.json", "tokenizer_config.json"]) cpSync(join(dir, file), join(addonDir, "content/tokenizer", file));
+  for (const file of TOKENIZER_FILES) cpSync(join(dir, file), join(addonDir, "content/tokenizer", file));
 }
 await ensureTokenizer();
 
@@ -124,9 +126,13 @@ const shared = {
   minify: !dev,
   legalComments: "eof",
   logLevel: "warning",
+  // Which files went in: the third-party notices list the packages they come from (paths in the
+  // metafile are relative to absWorkingDir).
+  metafile: true,
+  absWorkingDir: here,
 };
 
-await Promise.all([
+const results = await Promise.all([
   // The chat UI: the item pane, the JüNA window, the item list column. One global, JuenaZoteroPanel,
   // in each window that loads it.
   build({
@@ -172,6 +178,67 @@ await Promise.all([
     define: { ...shared.define, process: "__juenaProcess" },
   }),
 ]);
+
+// The licences: JüNA-Zotero's own (MIT), and the notices of everything it ships from others (MIT,
+// ISC, Apache-2.0 and BSD all ask for their notice to travel with the code).
+cpSync(join(here, "../../../LICENSE"), join(addonDir, "LICENSE"));
+writeFileSync(join(addonDir, "THIRD_PARTY_NOTICES.txt"), thirdPartyNotices(results.map((r) => r.metafile)));
+
+/** Every npm package esbuild bundled (from its metafiles), and the tokenizer, each with its licence. */
+function thirdPartyNotices(metafiles) {
+  const dirs = new Set();
+  for (const meta of metafiles) {
+    for (const input of Object.keys(meta.inputs)) {
+      // The last node_modules/<package> or node_modules/@scope/<package> in the path.
+      const m = input.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//);
+      if (m) dirs.add(resolve(here, m[1]));
+    }
+  }
+  const licenceFile = (dir) => {
+    const file = readdirSync(dir).find((f) => /^(licen[sc]e|copying)(\.|$)/i.test(f));
+    return file ? readFileSync(join(dir, file), "utf8").trim() : null;
+  };
+  const parts = new Map();
+  for (const dir of dirs) {
+    if (!existsSync(join(dir, "package.json"))) {
+      // A copy another package vendored into its own dist (…/.pnpm/<name>@<version>/node_modules/<name>),
+      // without package.json or licence file. Its notice comes from a regular copy nearby, if any.
+      const v = dir.match(/\.pnpm\/[^/]+@([^/@]+)\/node_modules\/((?:@[^/]+\/)?[^/]+)$/);
+      let owner = dirname(dir);
+      while (!existsSync(join(owner, "package.json"))) owner = dirname(owner);
+      const ownerName = JSON.parse(readFileSync(join(owner, "package.json"), "utf8")).name;
+      const [version, name] = v ? [v[1], v[2]] : ["", dir.split("/").pop()];
+      let text = null;
+      for (let d = owner; !text && d !== dirname(d); d = dirname(d)) {
+        const copy = join(d, "node_modules", name);
+        if (existsSync(join(copy, "package.json"))) text = licenceFile(copy);
+      }
+      const key = `${name} ${version}`.trim();
+      if (!parts.has(key)) {
+        parts.set(
+          key,
+          `${key} (vendored inside ${ownerName})\nhttps://www.npmjs.com/package/${name}\n\n` +
+            (text ?? `(${ownerName} ships this copy without its licence file; see the package page above.)`),
+        );
+      }
+      continue;
+    }
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const key = `${pkg.name} ${pkg.version}`;
+    if (parts.has(key)) continue;
+    const url = typeof pkg.repository === "string" ? pkg.repository : (pkg.repository?.url ?? pkg.homepage ?? "");
+    const text = licenceFile(dir) ?? `(The package has no licence file; its package.json says ${pkg.license}.)`;
+    parts.set(key, `${key} (${pkg.license ?? "see below"})${url ? `\n${url}` : ""}\n\n${text}`);
+  }
+  const tokenizer = readFileSync(join(addonDir, "content/tokenizer/LICENSE"), "utf8").trim();
+  parts.set(
+    "~tokenizer",
+    `Qwen3-Embedding-8B tokenizer, revision ${TOKENIZER.revision} (Apache-2.0)\nhttps://huggingface.co/${TOKENIZER.repo}\nShipped as content/tokenizer/.\n\n${tokenizer}`,
+  );
+  const rule = "=".repeat(80);
+  const sorted = [...parts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => text);
+  return `JüNA-Zotero includes the following software by others. Each keeps its own licence, given below.\n\n${rule}\n${sorted.join(`\n\n${rule}\n`)}\n`;
+}
 
 // A release build must not ship the dev harness or its secret.
 if (!dev && existsSync(join(addonDir, "content/dev"))) {

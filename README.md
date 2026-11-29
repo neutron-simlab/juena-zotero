@@ -257,3 +257,13 @@ Work happens on `development`; `main` holds what is released.
 
 The Python version of JüNA-Zotero (a server on juena-core with Postgres, Docling and Docker, and
 a web app) was retired when everything moved into the plugin.
+
+## License
+
+[MIT](LICENSE), © 2026 JCNS Neutron SimLab, like juena-rag and juena-core.
+
+The JüNA name and logo are not covered by the MIT license.
+
+The plugin ships software by others, each under its own license: about 120 npm packages (MIT, ISC,
+Apache-2.0) and the Qwen3 tokenizer (Apache-2.0). The build lists them, with their license texts,
+in `THIRD_PARTY_NOTICES.txt` inside the `.xpi`.
