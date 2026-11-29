@@ -1,0 +1,21 @@
+{
+  "name": "@juena-zotero/engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "JüNA for Zotero's engine: indexing, search and the agent, running inside Zotero (no server).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./chunk-worker": "./src/parsing/chunkWorker.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts src/**/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "@juena-zotero/core": "*",
+    "@juena-zotero/rag": "*",
+    "@juena-zotero/sqlite": "*"
+  }
+}
