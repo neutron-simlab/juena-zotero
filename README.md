@@ -229,13 +229,13 @@ Work happens on `development`; `main` holds what is released.
 - **Every push to `development`, and every pull request,** is tested and built by CI
   (`.github/workflows/ci.yml`). The built plugin stays attached to the run for 14 days, to try a
   change before it is released.
-- **To release,** raise `version` in `frontend/apps/zotero/package.json` on `development` (say 0.4.0
-  → 0.4.1), then merge `development` into `main`. The release workflow
-  (`.github/workflows/release.yml`) tests and builds, tags `v0.4.1`, and publishes a GitHub Release
+- **To release,** raise `version` in `frontend/apps/zotero/package.json` on `development` (say 0.1.0
+  → 0.1.1), then merge `development` into `main`. The release workflow
+  (`.github/workflows/release.yml`) tests and builds, tags `v0.1.1`, and publishes a GitHub Release
   with `juena-zotero.xpi` and `updates.json`. A merge that keeps the version publishes nothing.
 - **Download link** for a website, always the newest release:
   `https://github.com/neutron-simlab/juena-zotero/releases/latest/download/juena-zotero.xpi`.
-  One version: `https://github.com/neutron-simlab/juena-zotero/releases/download/v0.4.1/juena-zotero.xpi`.
+  One version: `https://github.com/neutron-simlab/juena-zotero/releases/download/v0.1.1/juena-zotero.xpi`.
 - **Updates:** release builds point Zotero at
   `https://github.com/neutron-simlab/juena-zotero/releases/latest/download/updates.json`, so installed
   copies update themselves. These links work without a GitHub login only while the repository is
