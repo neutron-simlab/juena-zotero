@@ -44,7 +44,7 @@ const HANDLERS: Record<string, Handler> = {
   searchItems: (s, text, options = {}) => s.browse.items({ q: text, collection: options.collection ?? null, limit: options.limit ?? 20 }),
   getItem: (s, itemKey) => s.browse.item(itemKey),
   getRelated: (s, itemKey, kind = "references", limit = 20) => s.related.related(itemKey, kind, limit),
-  getPassage: (s, attachmentKey, chunk) => s.passages.passage(attachmentKey, chunk),
+  getPassage: (s, attachmentKey, chunk, revision = null) => s.passages.passage(attachmentKey, chunk, revision),
   setThreadScope: (s, threadId, scope) => s.threads.setScope(threadId, scope),
   setTurn: (s, threadId, turn) => s.threads.setTurn(threadId, turn),
   listThreads: (s, context) => s.threads.list(context),

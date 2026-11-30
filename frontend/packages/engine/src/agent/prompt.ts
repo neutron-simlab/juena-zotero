@@ -45,9 +45,14 @@ export function scopeSection(scope: Scope): string {
       text = `The conversation is about these papers: ${scope.description}. \`library_retrieve\` searches only them; when comparing, search each one and say which paper each point comes from.`;
     }
   } else if (scopeKind(scope) === "collection") {
-    text = `The conversation is about ${scope.description}. \`library_retrieve\` and \`library_search\` stay inside it unless you pass other keys.`;
+    text = `The conversation is about ${scope.description}. \`library_retrieve\` and \`library_search\` stay inside it.`;
   } else {
     text = "The conversation covers the whole library.";
+  }
+  if (scopeKind(scope) !== "library") {
+    text +=
+      " The library tools only see this scope. If the answer needs a paper outside it, call `request_access` " +
+      "(with its item_key, or a query); only the user can allow it, and you may not read it before.";
   }
   return `\n## Scope of this conversation\n\n${text}\n`;
 }

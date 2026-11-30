@@ -112,7 +112,7 @@ export function engineClient(win: Window): Client {
     searchItems: (text, options = {}) => call("searchItems", text, options),
     getItem: (itemKey) => call("getItem", itemKey),
     getRelated: (itemKey, kind, limit = 20) => call("getRelated", itemKey, kind, limit),
-    getPassage: (attachmentKey, chunk) => call("getPassage", attachmentKey, chunk),
+    getPassage: (attachmentKey, chunk, revision = null) => call("getPassage", attachmentKey, chunk, revision),
     setThreadScope: (threadId, scope) => call("setThreadScope", threadId, scope),
     setTurn: (threadId, turn) => call("setTurn", threadId, turn),
     listThreads: (context) => call("listThreads", context),

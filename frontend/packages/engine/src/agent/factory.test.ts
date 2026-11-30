@@ -13,7 +13,7 @@ test("the agent has the library, web and ask_user tools, and the Python version'
   const nodes = Object.keys(agent.graph.nodes);
   assert.ok(nodes.includes("tools") && nodes.includes("model_request"), nodes.join(", "));
   const tools = [...agent.options.tools.map((t: { name: string }) => t.name)];
-  assert.deepEqual(tools, ["list_collections", "library_search", "library_read", "library_retrieve", "library_survey", "paper_read", "web_search", "web_read", "ask_user"]);
+  assert.deepEqual(tools, ["list_collections", "library_search", "library_read", "library_retrieve", "library_survey", "paper_read", "request_access", "web_search", "web_read", "ask_user"]);
   assert.deepEqual(agent.options.middleware.map((m: { name: string }) => m.name), [
     "ZoteroSystemPrompt", "ClearEarlierAnswers", "TurnStartSummarization", "ImageAttachment", "RuntimeModel", "modelRetryMiddleware", "ThinkingLevel", "CitationLinks", "toolErrorMiddleware",
   ]);

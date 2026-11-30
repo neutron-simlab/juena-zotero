@@ -11,7 +11,7 @@ export interface LinkHandlers {
   onCite?: (citation: Citation) => void;
   onExternalLink?: (href: string) => void;
   /** Load a cited passage, for the sources listed under an answer. */
-  loadPassage?: (attachmentKey: string, chunk: number) => Promise<Passage>;
+  loadPassage?: (attachmentKey: string, chunk: number, revision?: string | null) => Promise<Passage>;
   /** Save one answer as a Zotero note (the plugin only). */
   saveNote?: (question: string, answer: string, meta?: string) => Promise<void>;
   /** Add the cited passages to their PDFs as highlights (the plugin only). */
@@ -24,6 +24,8 @@ export interface HighlightResult {
   existing: number;
   /** No PDF in this library, or no position known for the passage. */
   missing: number;
+  /** The paper was re-indexed after the answer: the passage may have changed, so it is left alone. */
+  changed: number;
 }
 
 export const LinkContext = createContext<LinkHandlers>({});

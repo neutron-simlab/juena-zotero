@@ -3,7 +3,6 @@ import type { SavedSettings, SettingsPayload } from "@juena-zotero/client";
 
 export interface SettingsForm {
   api_key: string;
-  base_url: string;
   model: string;
   max_pages: string;
   tavily_api_key: string;
@@ -13,7 +12,7 @@ export type FormField = keyof SettingsForm;
 export type Section = "model" | "indexing" | "web";
 
 export const SECTION_FIELDS: Record<Section, FormField[]> = {
-  model: ["api_key", "base_url", "model"],
+  model: ["api_key", "model"],
   indexing: ["max_pages"],
   web: ["tavily_api_key"],
 };
@@ -31,7 +30,6 @@ export const SECRET_FIELDS: FormField[] = ["api_key", "tavily_api_key"];
 export function formFromSettings(s: SavedSettings | null): SettingsForm {
   return {
     api_key: "",
-    base_url: s?.base_url ?? "",
     model: s?.model ?? "",
     max_pages: String(s?.max_pages ?? DEFAULT_MAX_PAGES),
     tavily_api_key: "",
@@ -42,8 +40,6 @@ export function formFromSettings(s: SavedSettings | null): SettingsForm {
 export function validateForm(form: SettingsForm): Partial<Record<FormField, string>> {
   const errors: Partial<Record<FormField, string>> = {};
   if (!/^\d+$/.test(form.max_pages.trim())) errors.max_pages = "A whole number of pages, 0 for no limit";
-  const url = form.base_url.trim();
-  if (url && !/^https?:\/\/\S+$/i.test(url)) errors.base_url = "An http(s) address";
   return errors;
 }
 
@@ -51,7 +47,6 @@ export function validateForm(form: SettingsForm): Partial<Record<FormField, stri
 export function payloadFromForm(form: SettingsForm): SettingsPayload {
   const payload: SettingsPayload = {
     model: form.model.trim(),
-    base_url: form.base_url.trim(),
     max_pages: Number(form.max_pages.trim()),
   };
   if (form.api_key.trim() !== "") payload.api_key = form.api_key.trim(); // pasted keys often carry a newline

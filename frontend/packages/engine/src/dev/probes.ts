@@ -6,7 +6,7 @@ import { openGeckoDb } from "@juena-zotero/sqlite/gecko";
 import { chats, checkpointResume, checkpointStart, concurrency, windowClose } from "./agentProbes.ts";
 import { tokenizer } from "./tokenizerProbe.ts";
 import { lifecycleCheck, lifecycleWrite } from "./lifecycleProbe.ts";
-import { blocking, extractions, index, library } from "./indexProbes.ts";
+import { blocking, extractions, index, library, scope } from "./indexProbes.ts";
 import { agentAsk, agentClean, agentIndex, globals, history, modelPing } from "./agentRunProbes.ts";
 import { services } from "./servicesProbe.ts";
 import { ui } from "./uiProbe.ts";
@@ -140,6 +140,7 @@ export const PROBES: Record<string, Probe> = {
   "lifecycle-check": lifecycleCheck,
   chats,
   library,
+  scope,
   index,
   blocking,
   extractions,

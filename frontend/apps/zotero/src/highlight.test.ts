@@ -37,12 +37,12 @@ test("cited passages become tagged yellow highlights, once, and the first one is
   const { saved, opened } = fakeZotero();
   const load = async () => passage;
   const citations = [
-    { attachmentKey: "ATT00001", page: 4, chunk: 41 },
-    { attachmentKey: "NOTHERE1", page: 2, chunk: 3 }, // not in this library
-    { attachmentKey: "ATT00001", page: 4, chunk: null }, // no passage named
+    { attachmentKey: "ATT00001", page: 4, chunk: 41, revision: "r1" },
+    { attachmentKey: "NOTHERE1", page: 2, chunk: 3, revision: "r1" }, // not in this library
+    { attachmentKey: "ATT00001", page: 4, chunk: null, revision: null }, // no passage named
   ];
 
-  assert.deepEqual(await highlightPassages(citations, load), { created: 1, existing: 0, missing: 2 });
+  assert.deepEqual(await highlightPassages(citations, load), { created: 1, existing: 0, missing: 2, changed: 0 });
   assert.equal(saved.length, 1);
   const json = saved[0];
   assert.equal(json.type, "highlight");
@@ -55,6 +55,19 @@ test("cited passages become tagged yellow highlights, once, and the first one is
   assert.deepEqual(opened, [[7, { position: { pageIndex: 3, rects: passage.rects } }]]);
 
   // The same passage again: already highlighted, so nothing is added.
-  assert.deepEqual(await highlightPassages([citations[0]], load), { created: 0, existing: 1, missing: 0 });
+  assert.deepEqual(await highlightPassages([citations[0]], load), { created: 0, existing: 1, missing: 0, changed: 0 });
   assert.equal(saved.length, 1);
+});
+
+test("a passage from a paper re-indexed since the answer is left alone, not highlighted elsewhere", async () => {
+  const { saved, opened } = fakeZotero();
+  const revisions: (string | null | undefined)[] = [];
+  const load = async (_key: string, _chunk: number, revision?: string | null) => {
+    revisions.push(revision);
+    throw Object.assign(new Error("re-indexed"), { status: 409 });
+  };
+  const citations = [{ attachmentKey: "ATT00001", page: 4, chunk: 41, revision: "old0rev1" }];
+  assert.deepEqual(await highlightPassages(citations, load), { created: 0, existing: 0, missing: 0, changed: 1 });
+  assert.deepEqual(revisions, ["old0rev1"]); // the citation's revision was checked
+  assert.deepEqual([saved, opened], [[], []]);
 });

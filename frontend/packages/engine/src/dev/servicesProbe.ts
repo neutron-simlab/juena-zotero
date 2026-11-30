@@ -39,7 +39,7 @@ export const services: Probe = async (env, params, log, signal) => {
     await step("zoteroPrefs", async () => ({ readsEngineChatPref: typeof zoteroPrefs(env.Zotero).get("extensions.juena-zotero.engineChat") }));
 
     const dev = await devSettings(env.fetch);
-    const prefs: Record<string, unknown> = { "extensions.juena-zotero.baseURL": dev.baseURL };
+    const prefs: Record<string, unknown> = {};
     const memory: Record<string, string> = { blablador: dev.apiKey };
     const s = await createServices(env, db, new (await import("../work.ts")).Work(), {
       dataDir: root,

@@ -41,6 +41,13 @@ export class IndexState {
     await this.db.run("INSERT OR REPLACE INTO index_skipped (item_key, attachment_key, title, pages) VALUES (?, ?, ?, ?)", [itemKey, attachmentKey, title, pages]);
   }
 
+  /** Forget a PDF that left Zotero (its parent and any "too long" record). */
+  async forget(attachmentKey: string): Promise<void> {
+    await this.setup();
+    await this.db.run("DELETE FROM index_parents WHERE attachment_key = ?", [attachmentKey]);
+    await this.db.run("DELETE FROM index_skipped WHERE attachment_key = ?", [attachmentKey]);
+  }
+
   /** Attachment keys whose item is known. */
   async knownAttachments(): Promise<Set<string>> {
     await this.setup();

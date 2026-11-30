@@ -36,7 +36,7 @@ test("retrieve searches only indexed PDFs in the run's scope", async () => {
   assert.equal(result.scope, "the collection “NLP”, key COLL0001");
   assert.deepEqual(result.not_indexed, ["Jones 2021: Waiting paper"]);
   const [passage] = result.passages;
-  assert.equal(passage.cite, "[(Smith 2020, p. 4)](/api/zotero/open?item=ATT00001&page=4&chunk=0)");
+  assert.equal(passage.cite, "[(Smith 2020, p. 4)](/api/zotero/open?item=ATT00001&page=4&chunk=0&rev=r1)");
   assert.equal(passage.section, "Results > Diffusion");
   assert.equal(passage.item_key, "ITEM0001");
 });
@@ -162,7 +162,15 @@ function surveyStore(reranker: { name: string; rerank: (q: string, texts: string
       };
     },
   };
-  const tools = Object.fromEntries(makeTools({ library: new FakeLibrary(), store: store as never, files: fakeFiles() }).map((t) => [t.name, t]));
+  // The library knows these PDFs (AAAAAAA1 …) and their papers, so none is hidden as deleted.
+  const library = new (class extends FakeLibrary {
+    override async item(key: string) {
+      if (/^([ABC])\1{6}1$/.test(key)) return { key, itemType: "attachment", contentType: "application/pdf", parentItem: `ITEM${key[0]!.repeat(3)}1` };
+      if (/^ITEM[ABC]{3}1$/.test(key)) return { key, itemType: "journalArticle", title: key };
+      return super.item(key);
+    }
+  })();
+  const tools = Object.fromEntries(makeTools({ library, store: store as never, files: fakeFiles() }).map((t) => [t.name, t]));
   return { calls, survey: (args: Record<string, unknown>) => (tools.library_survey as any).invoke(args, { context: { scope: LIBRARY } }) as Promise<any> };
 }
 
@@ -177,7 +185,7 @@ test("library_survey: one vector search, answered per paper, ordered by rerankin
   assert.deepEqual(calls, [{ sources: null, categories: ["paper", "book"], k: 200, n: 200, rerank: false }]);
   assert.deepEqual(result.papers.map((p: any) => [p.item_key, p.matching_passages]), [["ITEMCCC1", 2], ["ITEMAAA1", 3], ["ITEMBBB1", 1]]);
   const a = result.papers[1];
-  assert.equal(a.cite, "[(Alpha 2024, p. 4)](/api/zotero/open?item=AAAAAAA1&page=4&chunk=3)");
+  assert.equal(a.cite, "[(Alpha 2024, p. 4)](/api/zotero/open?item=AAAAAAA1&page=4&chunk=3&rev=r1)");
   assert.ok(a.text.endsWith(" …") && [...a.text].length === 602, "long passages are shortened");
   assert.equal(result.rerank_error, null);
   assert.match(result.note, /library_retrieve/);

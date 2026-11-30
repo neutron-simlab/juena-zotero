@@ -8,6 +8,7 @@ import type { Db } from "@juena-zotero/sqlite";
 import { MAX_IMAGES_PER_MESSAGE, UPLOAD_ID } from "../agent/attachments.ts";
 import type { ZoteroContext } from "../agent/runContext.ts";
 import { LIBRARY, MAX_SCOPE_ITEMS, type Scope, buildScope } from "../agent/scope.ts";
+import type { ScopeApprovals } from "../agent/scopeGuard.ts";
 import { AGENT_ID } from "../agent/factory.ts";
 import type { Library } from "../library/library.ts";
 import { ITEM_KEY } from "../library/metadata.ts";
@@ -16,6 +17,14 @@ import { invalid } from "./errors.ts";
 export const THREADS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS thread_contexts (
     thread_id TEXT PRIMARY KEY, kind TEXT NOT NULL, item_key TEXT
+  )`,
+  // Papers the user allowed in a chat beyond its scope (request_access).
+  `CREATE TABLE IF NOT EXISTS thread_approvals (
+    thread_id TEXT NOT NULL, item_key TEXT NOT NULL, PRIMARY KEY (thread_id, item_key)
+  )`,
+  // Which chat sent which uploaded image, so deleting a chat removes the images only it used.
+  `CREATE TABLE IF NOT EXISTS thread_uploads (
+    thread_id TEXT NOT NULL, upload_id TEXT NOT NULL, PRIMARY KEY (thread_id, upload_id)
   )`,
 ];
 
@@ -76,7 +85,7 @@ function checkTurn(body: TurnBody): void {
   }
 }
 
-export class Threads {
+export class Threads implements ScopeApprovals {
   private readonly db: Db;
   private readonly library: Library;
   private readonly chats: Chats;
@@ -131,22 +140,55 @@ export class Threads {
     return context;
   }
 
-  /** One paper's chats, or the library chats, newest first. Chats never placed count as library chats. */
+  /**
+   * One paper's chats, or the library chats, newest first. Chats never placed count as library chats.
+   * The list is chosen in SQL before the limit, so newer chats elsewhere never push one out.
+   */
   async list(context: ThreadContext, limit = 50): Promise<ThreadRow[]> {
     await this.setup();
-    const placed = new Map<string, { kind: string; item_key: string | null }>();
-    for (const row of await this.db.run("SELECT thread_id, kind, item_key FROM thread_contexts")) {
-      placed.set(String(row.get("thread_id")), { kind: String(row.get("kind")), item_key: (row.get("item_key") as string | null) ?? null });
-    }
+    await this.chats.setup();
+    const n = Math.max(1, Math.min(100, Math.floor(limit)));
     const itemKey = context.kind === "paper" ? context.item_key : null;
-    const matches = (threadId: string) => {
-      const entry = placed.get(threadId) ?? { kind: "library", item_key: null };
-      return entry.kind === context.kind && (context.kind !== "paper" || entry.item_key === itemKey);
-    };
-    return (await this.chats.list({ agentId: AGENT_ID, limit: 100 }))
-      .filter((chat) => matches(chat.thread_id))
-      .slice(0, Math.max(1, Math.min(100, limit)))
-      .map((chat) => ({ thread_id: chat.thread_id, title: chat.title, updated_at: chat.updated_at, kind: context.kind, item_key: itemKey }));
+    const select = "SELECT c.thread_id, c.title, c.updated_at FROM chats c LEFT JOIN thread_contexts t ON t.thread_id = c.thread_id";
+    const rows =
+      context.kind === "paper"
+        ? await this.db.run(`${select} WHERE c.agent_id = ? AND t.kind = 'paper' AND t.item_key = ? ORDER BY c.updated_at DESC LIMIT ${n}`, [AGENT_ID, itemKey])
+        : await this.db.run(`${select} WHERE c.agent_id = ? AND (t.kind IS NULL OR t.kind = 'library') ORDER BY c.updated_at DESC LIMIT ${n}`, [AGENT_ID]);
+    return rows.map((row) => ({
+      thread_id: String(row.get("thread_id")),
+      title: String(row.get("title") ?? ""),
+      updated_at: String(row.get("updated_at") ?? ""),
+      kind: context.kind,
+      item_key: itemKey,
+    }));
+  }
+
+  /** Images sent in this chat. */
+  async recordUploads(threadId: string, uploadIds: string[]): Promise<void> {
+    if (!uploadIds.length) return;
+    await this.setup();
+    for (const id of uploadIds) await this.db.run("INSERT OR IGNORE INTO thread_uploads (thread_id, upload_id) VALUES (?, ?)", [threadId, id]);
+  }
+
+  /** Of these images, the ones some chat still uses. */
+  async uploadsInUse(uploadIds: string[]): Promise<Set<string>> {
+    await this.setup();
+    const used = new Set<string>();
+    for (const id of uploadIds) {
+      if ((await this.db.run("SELECT 1 AS one FROM thread_uploads WHERE upload_id = ? LIMIT 1", [id])).length) used.add(id);
+    }
+    return used;
+  }
+
+  /** Papers the user allowed in this chat beyond its scope. */
+  async approved(threadId: string): Promise<string[]> {
+    await this.setup();
+    return (await this.db.run("SELECT item_key FROM thread_approvals WHERE thread_id = ?", [threadId])).map((r) => String(r.get("item_key")));
+  }
+
+  async approve(threadId: string, itemKey: string): Promise<void> {
+    await this.setup();
+    await this.db.run("INSERT OR IGNORE INTO thread_approvals (thread_id, item_key) VALUES (?, ?)", [threadId, itemKey]);
   }
 
   /** Forget a deleted chat. */
@@ -154,5 +196,7 @@ export class Threads {
     this.turns.delete(threadId);
     await this.setup();
     await this.db.run("DELETE FROM thread_contexts WHERE thread_id = ?", [threadId]);
+    await this.db.run("DELETE FROM thread_approvals WHERE thread_id = ?", [threadId]);
+    await this.db.run("DELETE FROM thread_uploads WHERE thread_id = ?", [threadId]);
   }
 }

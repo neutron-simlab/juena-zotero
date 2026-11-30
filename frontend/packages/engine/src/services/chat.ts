@@ -110,11 +110,21 @@ export class ChatService {
     return this.wrap(this.deps.chats.update(threadId, { title }));
   }
 
+  /** The images a chat's messages show. */
+  private async chatUploads(threadId: string): Promise<string[]> {
+    const chat = (await this.wrap(this.deps.chats.get(threadId))) as { messages: { custom_data?: { attachments?: { upload_id?: string }[] } }[] };
+    return chat.messages.flatMap((m) => m.custom_data?.attachments ?? []).map((a) => a.upload_id).filter((id): id is string => Boolean(id));
+  }
+
+  /** Delete a chat, and the images it sent that no other chat uses. */
   async deleteChat(threadId: string): Promise<void> {
     if (this.busy.has(threadId)) throw conflict("Thread has an active operation");
     this.busy.add(threadId);
     try {
+      const images = await this.chatUploads(threadId);
       await this.wrap(this.deps.chats.delete(threadId));
+      const inUse = await this.deps.threads.uploadsInUse(images);
+      await this.deps.uploads.remove(images.filter((id) => !inUse.has(id)));
     } finally {
       this.busy.delete(threadId);
     }
@@ -136,6 +146,7 @@ export class ChatService {
     try {
       await this.wrap(this.deps.chats.beginTurn(body.thread_id, AGENT_ID));
       const context = this.deps.threads.contextFor(body.thread_id, body.model || this.deps.defaultModel?.(), { images: true });
+      await this.deps.threads.recordUploads(body.thread_id, context.image_ids ?? []);
       const message = new HumanMessage({ content: body.message, additional_kwargs: { [DISPLAY_TEXT_KEY]: body.message } });
       await this.run(body.thread_id, { messages: [message] }, context, onEvent, signal, [], "Internal server error");
     } finally {

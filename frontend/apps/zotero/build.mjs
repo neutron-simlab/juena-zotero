@@ -7,13 +7,13 @@
 //                            and its secret in content/dev/; Zotero loads build/addon directly
 
 import { build } from "esbuild";
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { zipDirectory } from "./scripts/zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dev = process.argv.includes("--dev");
@@ -203,11 +203,11 @@ function thirdPartyNotices(metafiles) {
     if (!existsSync(join(dir, "package.json"))) {
       // A copy another package vendored into its own dist (…/.pnpm/<name>@<version>/node_modules/<name>),
       // without package.json or licence file. Its notice comes from a regular copy nearby, if any.
-      const v = dir.match(/\.pnpm\/[^/]+@([^/@]+)\/node_modules\/((?:@[^/]+\/)?[^/]+)$/);
+      const v = dir.replaceAll("\\", "/").match(/\.pnpm\/[^/]+@([^/@]+)\/node_modules\/((?:@[^/]+\/)?[^/]+)$/);
       let owner = dirname(dir);
       while (!existsSync(join(owner, "package.json"))) owner = dirname(owner);
       const ownerName = JSON.parse(readFileSync(join(owner, "package.json"), "utf8")).name;
-      const [version, name] = v ? [v[1], v[2]] : ["", dir.split("/").pop()];
+      const [version, name] = v ? [v[1], v[2]] : ["", basename(dir)];
       let text = null;
       for (let d = owner; !text && d !== dirname(d); d = dirname(d)) {
         const copy = join(d, "node_modules", name);
@@ -245,5 +245,5 @@ if (!dev && existsSync(join(addonDir, "content/dev"))) {
   throw new Error("content/dev/ is in a release build; it belongs to `node build.mjs --dev` only");
 }
 
-execFileSync("zip", ["-qr", xpi, "."], { cwd: addonDir });
+zipDirectory(addonDir, xpi);
 console.log(`Built ${xpi}${dev ? " (dev build: Zotero loads build/addon directly)" : ""}`);

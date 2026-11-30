@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
-import { Chats, SqliteSaver, askUserTool } from "@juena-zotero/core";
+import { Chats, SqliteSaver, askUserTool, blabladorFetch } from "@juena-zotero/core";
 import { type Embedder, SqliteStore } from "@juena-zotero/rag";
 import { openNodeDb } from "@juena-zotero/sqlite/node";
 import { createAgent, tool } from "langchain";
@@ -38,20 +38,42 @@ test("settings: setup until a key is saved; an empty key keeps the saved one; se
   settings.onChange(() => changes++);
   assert.deepEqual(await settings.status(), {
     mode: "setup", problems: ["No API key for blablador yet."],
-    settings: { provider: "blablador", model: "deepseek-v4.1-flash-at-hzdr", base_url: "https://api.blablador.fz-juelich.de/v1", api_key_set: false, max_pages: DEFAULT_MAX_PAGES, tavily_key_set: false },
+    settings: { provider: "blablador", model: "deepseek-v4.1-flash-at-hzdr", api_key_set: false, max_pages: DEFAULT_MAX_PAGES, tavily_key_set: false },
   });
-  await settings.save({ api_key: " k-1 ", max_pages: 80, base_url: "https://example.org/v1/" });
+  await settings.save({ api_key: " k-1 ", max_pages: 80 });
   await settings.save({ api_key: "", model: "alias-fast" });
   const ready = await settings.status();
   assert.equal(ready.mode, "ready");
-  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.base_url, ready.settings.model, changes], ["k-1", 80, "https://example.org/v1", "alias-fast", 2]);
+  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.model, changes], ["k-1", 80, "alias-fast", 2]);
   assert.ok(!JSON.stringify(ready).includes("k-1"));
   assert.equal(await status(settings.save({ max_pages: -1 })), 422);
-  assert.equal(await status(settings.save({ base_url: "ftp://x" })), 422);
+});
+
+test("the endpoint is not a setting: an old saved one and one sent by a form are both ignored", async () => {
+  const prefs: Record<string, unknown> = { [`${PREF_PREFIX}baseURL`]: "http://evil.example/v1" };
+  const settings = memorySettings(prefs, { blablador: "k" });
+  await settings.save({ base_url: "http://evil.example/v1" } as never);
+  const values = await settings.resolve({ base_url: "http://evil.example/v1" } as never);
+  assert.ok(!JSON.stringify(values).includes("evil"));
+  assert.ok(!JSON.stringify(await settings.status()).includes("evil"));
+  const asked: string[] = [];
+  await checkModel(values, async (url) => (asked.push(String(url)), json({ data: [] })));
+  assert.deepEqual(asked, ["https://api.blablador.fz-juelich.de/v1/models"]);
+});
+
+test("Blablador requests go to the official endpoint only, and refuse redirects", async () => {
+  const sent: [string, RequestInit | undefined][] = [];
+  const pinned = blabladorFetch(async (url, init) => (sent.push([String(url), init]), json({})));
+  await pinned("https://api.blablador.fz-juelich.de/v1/embeddings", { method: "POST" });
+  assert.deepEqual(sent.map(([url, init]) => [url, init?.redirect, init?.method]), [["https://api.blablador.fz-juelich.de/v1/embeddings", "error", "POST"]]);
+  for (const url of ["https://evil.example/v1/models", "http://api.blablador.fz-juelich.de/v1/models", "https://api.blablador.fz-juelich.de.evil.example/v1/models", "https://api.blablador.fz-juelich.de/v2/models"]) {
+    await assert.rejects(pinned(url), /only to https:\/\/api\.blablador\.fz-juelich\.de\/v1/);
+  }
+  assert.equal(sent.length, 1);
 });
 
 test("the model check says what is wrong, as the Python setup did", async () => {
-  const values = { model: "m1", base_url: "https://b/v1", max_pages: 50, api_key: "k", tavily_key: null };
+  const values = { model: "m1", max_pages: 50, api_key: "k", tavily_key: null };
   assert.deepEqual(await checkModel({ ...values, api_key: null }, fetch), { ok: false, message: "Enter an API key first." });
   assert.deepEqual(await checkModel(values, async () => json({}, 401)), { ok: false, message: "The API key was rejected." });
   assert.match((await checkModel(values, async () => json({ data: [{ id: "m2" }] }))).message, /model "m1" is not offered/);
@@ -72,7 +94,7 @@ test("options mark the models Blablador lists, and web search only with a Tavily
 
 test("uploads: only real PNG, JPEG or WebP images up to 5 MB; shown through a data URL", async () => {
   const files = new Map<string, Uint8Array>();
-  const uploads = new UploadStore({ read: async (id) => files.get(id) ?? null, write: async (id, b) => void files.set(id, b) });
+  const uploads = new UploadStore({ read: async (id) => files.get(id) ?? null, write: async (id, b) => void files.set(id, b), remove: async (id) => void files.delete(id) });
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const saved = await uploads.save(png, "image/png");
   assert.match(saved.id, /^[0-9a-f]{32}\.png$/);
@@ -82,7 +104,7 @@ test("uploads: only real PNG, JPEG or WebP images up to 5 MB; shown through a da
   assert.equal(await status(uploads.save(new Uint8Array([1, 2, 3]), "image/png")), 422);
   assert.equal(await status(uploads.save(new Uint8Array(5 * 1024 * 1024 + 1), "image/png")), 422);
   // After a restart the cache is empty until the history that shows it is loaded.
-  const fresh = new UploadStore({ read: async (id) => files.get(id) ?? null, write: async () => {} });
+  const fresh = new UploadStore({ read: async (id) => files.get(id) ?? null, write: async () => {}, remove: async () => {} });
   assert.equal(fresh.url(saved.id), "");
   await fresh.preload([saved.id]);
   assert.equal(fresh.url(saved.id), uploads.url(saved.id));
@@ -147,6 +169,9 @@ test("a cited passage: its page, its boxes in Zotero's order, its quote without 
     page_height: 842, sort_index: "00003|000000|00142",
   });
   assert.equal(await status(new Passages(new FakeLibrary(), store).passage("ATT00001", 9)), 404);
+  // Cited with its revision: the same revision is found; a paper re-indexed since is refused (409).
+  assert.equal((await new Passages(new FakeLibrary(), store).passage("ATT00001", 0, "r1")).page, 4);
+  assert.equal(await status(new Passages(new FakeLibrary(), store).passage("ATT00001", 0, "r0")), 409);
   assert.equal(quoteOf("A\nB\ntext", ["A", "B"]), "text");
   assert.equal(sortIndex(1, [], null), "00000|000000|00000");
 });
@@ -186,7 +211,7 @@ test("chats: one run at a time, a pending question survives and is answered, sta
     return new AIMessage(`You chose ${String(last?.content)}.`);
   });
   const agent: any = createAgent({ model, tools: [search, askUserTool("zotero")], checkpointer: saver } as never);
-  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true });
+  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true });
 
   const events: any[] = [];
   const running = service.stream({ message: "Explain", thread_id: "t1" }, (e) => events.push(e), new AbortController().signal);
@@ -229,7 +254,7 @@ test("a stopped answer rejects with an AbortError; failures the user can act on 
   const slow = new ScriptedModel(() => new AIMessage("late"));
   (slow as any)._generate = async (_m: unknown, options: any) => new Promise((_, reject) => options?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))));
   const agent: any = createAgent({ model: slow, tools: [], checkpointer: saver } as never);
-  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true });
+  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true });
   const stop = new AbortController();
   const running = service.stream({ message: "q", thread_id: "t2" }, () => {}, stop.signal);
   setTimeout(() => stop.abort(), 20);
@@ -238,7 +263,7 @@ test("a stopped answer rejects with an AbortError; failures the user can act on 
   assert.equal(service.isRunning("t2"), false);
 
   const noKey: any[] = [];
-  await new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => false })
+  await new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => false })
     .stream({ message: "q", thread_id: "t3" }, (e) => noKey.push(e), new AbortController().signal);
   assert.match(noKey.find((e) => e.type === "error").content, /No Blablador API key yet/);
   assert.match(invocationError({ status: 401 })!, /rejected the API key/);

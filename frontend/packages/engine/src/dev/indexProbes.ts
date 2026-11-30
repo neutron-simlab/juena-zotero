@@ -6,6 +6,8 @@ import { BlabladorEmbedder, SqliteStore } from "@juena-zotero/rag";
 import { blobBytes } from "@juena-zotero/sqlite";
 import { openGeckoDb } from "@juena-zotero/sqlite/gecko";
 import { ZoteroLibrary } from "../library/zotero.ts";
+import { LIBRARY, type Scope } from "../agent/scope.ts";
+import { ScopeGuard } from "../agent/scopeGuard.ts";
 import { readSdt } from "../parsing/parse.ts";
 import { chunkBlocks } from "../parsing/chunker.ts";
 import { zoteroChunker } from "../parsing/zoteroChunker.ts";
@@ -42,6 +44,41 @@ async function targetOf(library: ZoteroLibrary, Zotero: any, attachmentKey: stri
   if (!target) throw new Error(`no PDF target for ${attachmentKey}`);
   return target;
 }
+
+/**
+ * The scope guard on the real library (reads only): what Zotero's items carry (collections, parent,
+ * trash) must give the same answers as the tests' fake library.
+ */
+export const scope: Probe = async (env) => {
+  const lib = new ZoteroLibrary(env.Zotero);
+  const guard = new ScopeGuard(lib);
+  const collection = (await lib.collections()).find((c) => (c.num_items ?? 0) > 0);
+  if (!collection) return { skipped: "no collection with items" };
+  const inside = (await lib.topItems({ collectionKey: collection.key }))[0]!;
+  const pdf = (await lib.pdfTargets([inside]))[0]?.attachmentKey ?? null;
+  const outside = (await lib.topItems({ limit: 500 })).find((i) => !((i.collections as string[] | undefined) ?? []).includes(collection.key)) ?? null;
+  const verdict = async (s: Scope, key: string | null, allowed: string[] = []) => {
+    if (!key) return "skipped: no such item";
+    const access = await guard.check(s, allowed, key);
+    return access.ok ? `in (${access.top.key === inside.key ? "the collection's paper" : "another paper"})` : `out: ${access.reason}`;
+  };
+  const inCollection: Scope = { ...LIBRARY, collection_key: collection.key, description: "probe" };
+  const onePaper: Scope = { ...LIBRARY, item_keys: [inside.key], description: "probe" };
+  const trashedIDs: number[] = await env.Zotero.Items.getDeleted(env.Zotero.Libraries.userLibraryID, true);
+  const trashed = trashedIDs.length ? ((await env.Zotero.Items.getAsync(trashedIDs[0])) as { key: string }).key : null;
+  return {
+    "collection: its paper": await verdict(inCollection, inside.key),
+    "collection: that paper's PDF": await verdict(inCollection, pdf),
+    "collection: a paper outside it": await verdict(inCollection, outside?.key ?? null),
+    "paper: itself": await verdict(onePaper, inside.key),
+    "paper: its PDF": await verdict(onePaper, pdf),
+    "paper: another paper": await verdict(onePaper, outside?.key ?? null),
+    "paper: another paper, allowed": await verdict(onePaper, outside?.key ?? null, outside ? [outside.key] : []),
+    "library: any paper": await verdict(LIBRARY, outside?.key ?? null),
+    "library: an unknown key": await verdict(LIBRARY, "ZZZZZZZZ"),
+    "library: an item in the trash": await verdict(LIBRARY, trashed),
+  };
+};
 
 export const library: Probe = async (env, params, log) => {
   const lib = new ZoteroLibrary(env.Zotero);

@@ -14,14 +14,22 @@ import {
 } from "./transcript.ts";
 
 test("parseCitation reads the agent's links and Zotero's own", () => {
-  assert.deepEqual(parseCitation("/api/zotero/open?item=ABCD1234&page=4"), { attachmentKey: "ABCD1234", page: 4, chunk: null });
-  assert.deepEqual(parseCitation("/zotero/open?item=ABCD1234"), { attachmentKey: "ABCD1234", page: null, chunk: null });
+  assert.deepEqual(parseCitation("/api/zotero/open?item=ABCD1234&page=4"), { attachmentKey: "ABCD1234", page: 4, chunk: null, revision: null });
+  assert.deepEqual(parseCitation("/zotero/open?item=ABCD1234"), { attachmentKey: "ABCD1234", page: null, chunk: null, revision: null });
   assert.deepEqual(parseCitation("http://127.0.0.1:8080/zotero/open?item=ABCD1234&page=2"), {
     attachmentKey: "ABCD1234",
     page: 2,
     chunk: null,
+    revision: null,
   });
-  assert.deepEqual(parseCitation("zotero://open-pdf/library/items/ABCD1234?page=7"), { attachmentKey: "ABCD1234", page: 7, chunk: null });
+  assert.deepEqual(parseCitation("zotero://open-pdf/library/items/ABCD1234?page=7"), { attachmentKey: "ABCD1234", page: 7, chunk: null, revision: null });
+});
+
+test("parseCitation reads the revision a passage number belongs to", () => {
+  assert.deepEqual(parseCitation("/api/zotero/open?item=ABCD1234&page=4&chunk=7&rev=0123456789abcdef"), {
+    attachmentKey: "ABCD1234", page: 4, chunk: 7, revision: "0123456789abcdef",
+  });
+  assert.equal(parseCitation("/api/zotero/open?item=ABCD1234&page=4&chunk=7&rev=not!hex")!.revision, null);
 });
 
 test("parseCitation rejects other links and bad keys", () => {
@@ -29,7 +37,7 @@ test("parseCitation rejects other links and bad keys", () => {
   assert.equal(parseCitation("https://doi.org/10.1000/x"), null);
   assert.equal(parseCitation("/api/zotero/open?item=bad"), null);
   assert.equal(parseCitation("zotero://select/library/items/ABCD1234"), null);
-  assert.deepEqual(parseCitation("/api/zotero/open?item=ABCD1234&page=0"), { attachmentKey: "ABCD1234", page: null, chunk: null });
+  assert.deepEqual(parseCitation("/api/zotero/open?item=ABCD1234&page=0"), { attachmentKey: "ABCD1234", page: null, chunk: null, revision: null });
 });
 
 test("fromHistory folds tool calls into one assistant turn", () => {

@@ -2,6 +2,7 @@
 // JüNA-Zotero's engine: one instance per Zotero process, started by the plugin's bootstrap in a
 // hidden chrome window (Firefox's HiddenFrame). Windows reach it as Zotero.JuenaZotero.engine.
 
+import { BLABLADOR_BASE_URL } from "@juena-zotero/core";
 import type { HostEnv } from "./host.ts";
 import { PROBES } from "./dev/probes.ts";
 import { Work } from "./work.ts";
@@ -51,7 +52,7 @@ export async function startEngine(env: HostEnv): Promise<Engine> {
   const work = new Work();
   // The engine's database, opened on first use.
   let db: Promise<Db> | null = null;
-  const database = () => (db ??= openGeckoDb(PathUtils.join(env.dataDir, "juena.sqlite")));
+  const database = () => (db ??= openGeckoDb(PathUtils.join(env.dataDir, "juena.sqlite"), log));
   let services: Promise<EngineServices> | null = null;
   let built: EngineServices | null = null;
   const servicesNow = () => {
@@ -111,7 +112,7 @@ export async function startEngine(env: HostEnv): Promise<Engine> {
       };
       await attempt("openalex", "https://api.openalex.org/works?per-page=1");
       const envText = await IOUtils.readUTF8(__JUENA_DEV_ENV_FILE__);
-      const base = (envText.match(/^\s*BLABLADOR_BASE_URL\s*=\s*["']?([^"'\n]+)/m)?.[1] ?? "https://api.blablador.fz-juelich.de/v1").replace(/\/$/, "");
+      const base = BLABLADOR_BASE_URL;
       const key = envText.match(/^\s*BLABLADOR_API_KEY\s*=\s*["']?([^"'\n]+)/m)?.[1] ?? "";
       out.base = base;
       out.keyLength = key.length;
@@ -170,6 +171,7 @@ export async function startEngine(env: HostEnv): Promise<Engine> {
     async close() {
       if (closed) return;
       closed = true;
+      built?.dispose();
       const summary = await work.closeAll(10_000);
       if (db) await (await db).close();
       env.log(`engine closed (stopped: ${summary.stopped.join(", ") || "nothing"}${summary.timedOut.length ? `; did not stop in time: ${summary.timedOut.join(", ")}` : ""})`);
