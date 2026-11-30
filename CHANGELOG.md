@@ -1,0 +1,53 @@
+# Changelog
+
+What changed in each release of JüNA-Zotero. The newest release is always at
+[Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
+
+## Unreleased
+
+**Security**
+
+- **Scope holds for every tool,** reading by item key included. In a paper or collection chat the
+  assistant reads another paper only after asking you, and only if you click **Allow**; the approval
+  lasts for that chat. Papers in the trash are left out of every scope.
+- **Blablador only, at its official address.** The editable endpoint is gone and an address saved by
+  0.1.1 is ignored: the connection test, the model list, chat, embeddings and reranking all go to
+  `https://api.blablador.fz-juelich.de/v1`, and redirects to other hosts are refused.
+- **Images in answers load only when you click them.**
+- **KaTeX updated** to 0.19.1, with its matching stylesheet.
+
+**Correctness and your data**
+
+- **Citations are tied to the indexed text:** if a paper was re-indexed and the passage changed
+  since the answer, the citation says so instead of highlighting other text.
+- **Deleting a PDF in Zotero** removes its text and passages from the index. A PDF in the trash is
+  only hidden, so restoring it needs no re-indexing.
+- **Deleting a chat** removes the images attached to it that no other chat uses. Images kept in
+  memory are capped.
+- **A paper's chat history** lists all of that paper's chats, however many newer chats there are
+  elsewhere.
+
+**Performance**
+
+- **A smaller index.** The first start after updating rewrites `juena.sqlite` once with smaller
+  pages, which makes it about 40% smaller and halves the time of the first search after Zotero
+  starts. Search results do not change. The rewrite takes about half a second for a 200 MB file; if
+  it cannot finish, the file stays as it was and the next start tries again.
+
+**Distribution**
+
+- The plugin is built and tested on Linux, Windows and macOS.
+- Settings → JüNA says where to create a Blablador key: as a personal access token on Helmholtz
+  Codebase.
+
+## 0.1.1 (2026-11-29)
+
+- Licensed under MIT. The plugin ships `THIRD_PARTY_NOTICES.txt` with the licenses of the software
+  it includes.
+
+## 0.1.0 (2026-11-29)
+
+- First release: the Zotero 10 plugin with the item-pane panel, the JüNA window and Settings → JüNA;
+  indexing with Zotero's own text extraction; paper, collection and library chat with Blablador,
+  citations that open the page, Highlight in PDF and Save as note; automatic updates from GitHub
+  Releases.
