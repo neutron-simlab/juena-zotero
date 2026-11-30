@@ -3,7 +3,7 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
-## Unreleased
+## 0.1.2 (2026-11-30)
 
 **Security**
 
