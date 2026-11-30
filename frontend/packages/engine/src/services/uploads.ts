@@ -8,7 +8,12 @@ import { invalid } from "./errors.ts";
 export interface UploadFiles {
   read(id: string): Promise<Uint8Array | null>;
   write(id: string, bytes: Uint8Array): Promise<void>;
+  /** Remove an upload; nothing when it is not there. */
+  remove(id: string): Promise<void>;
 }
+
+/** The data URLs kept in memory, in characters (about 48 MB of images): the least recently used go first. */
+export const MAX_CACHED_URL_CHARS = 64 * 1024 * 1024;
 
 export interface UploadResult {
   id: string;
@@ -47,11 +52,34 @@ function dataUrl(id: string, bytes: Uint8Array): string {
 export class UploadStore implements Uploads {
   private readonly files: UploadFiles;
   private readonly check: ImageCheck;
+  private readonly maxChars: number;
+  /** Data URLs by upload, oldest use first. */
   private readonly urls = new Map<string, string>();
+  private chars = 0;
 
-  constructor(files: UploadFiles, check: ImageCheck = decodesAsImage) {
+  constructor(files: UploadFiles, check: ImageCheck = decodesAsImage, maxChars = MAX_CACHED_URL_CHARS) {
     this.files = files;
     this.check = check;
+    this.maxChars = maxChars;
+  }
+
+  /** Keep a data URL as the most recently used, dropping the least recently used beyond the cap. */
+  private remember(id: string, url: string): void {
+    this.forgetUrl(id);
+    this.urls.set(id, url);
+    this.chars += url.length;
+    for (const [oldest, old] of this.urls) {
+      if (this.chars <= this.maxChars || oldest === id) break;
+      this.urls.delete(oldest);
+      this.chars -= old.length;
+    }
+  }
+
+  private forgetUrl(id: string): void {
+    const url = this.urls.get(id);
+    if (url === undefined) return;
+    this.urls.delete(id);
+    this.chars -= url.length;
   }
 
   async save(bytes: Uint8Array, mediaType: string): Promise<UploadResult> {
@@ -61,7 +89,7 @@ export class UploadStore implements Uploads {
     if (!(await this.check(bytes, mediaType))) throw invalid("This file is not a readable image.");
     const id = `${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("")}.${ext}`;
     await this.files.write(id, bytes);
-    this.urls.set(id, dataUrl(id, bytes));
+    this.remember(id, dataUrl(id, bytes));
     return { id, mime_type: mediaType, bytes: bytes.length };
   }
 
@@ -71,16 +99,36 @@ export class UploadStore implements Uploads {
 
   /** The upload as a data URL, or "" until it has been loaded (see preload). */
   url(id: string): string {
-    return this.urls.get(id) ?? "";
+    const url = this.urls.get(id);
+    if (url === undefined) return "";
+    this.remember(id, url); // just used
+    return url;
   }
 
   /** Load these uploads' data URLs (for a chat's history, before it is shown). */
   async preload(ids: string[]): Promise<void> {
     for (const id of ids) {
-      if (this.urls.has(id)) continue;
+      if (this.urls.has(id)) {
+        this.remember(id, this.urls.get(id)!);
+        continue;
+      }
       const bytes = await this.read(id);
-      if (bytes) this.urls.set(id, dataUrl(id, bytes));
+      if (bytes) this.remember(id, dataUrl(id, bytes));
     }
+  }
+
+  /** Remove uploads (a deleted chat's images that no other chat uses). */
+  async remove(ids: string[]): Promise<void> {
+    for (const id of ids) {
+      if (!UPLOAD_ID.test(id)) continue;
+      this.forgetUrl(id);
+      await this.files.remove(id);
+    }
+  }
+
+  /** Characters of data URLs in memory now. */
+  get cachedChars(): number {
+    return this.chars;
   }
 }
 
@@ -98,6 +146,9 @@ export function geckoUploadFiles(root: string): UploadFiles {
     async write(id, bytes) {
       await IOUtils.makeDirectory(root, { createAncestors: true, ignoreExisting: true });
       await IOUtils.write(PathUtils.join(root, id), bytes, { tmpPath: PathUtils.join(root, `${id}.tmp`) });
+    },
+    async remove(id) {
+      await IOUtils.remove(PathUtils.join(root, id), { ignoreAbsent: true });
     },
   };
 }

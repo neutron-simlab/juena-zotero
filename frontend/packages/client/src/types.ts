@@ -262,7 +262,6 @@ export type SetupMode = "setup" | "ready";
 export interface SavedSettings {
   provider: string;
   model: string;
-  base_url: string;
   api_key_set: boolean;
   /** PDFs with more pages are not indexed unless forced; 0 = no limit. */
   max_pages: number;
@@ -280,7 +279,6 @@ export interface SetupStatus {
 /** The Settings form. Omitted or empty keys keep the saved ones. */
 export interface SettingsPayload {
   model?: string;
-  base_url?: string;
   max_pages?: number;
   api_key?: string;
   tavily_api_key?: string;

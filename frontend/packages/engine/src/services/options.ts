@@ -2,7 +2,7 @@
 // available_models): the Blablador models, marked with what Blablador lists right now, the
 // thinking levels, and whether web search is set up.
 
-import { CATALOGUE, type ModelInfo } from "@juena-zotero/core";
+import { BLABLADOR_BASE_URL, CATALOGUE, type ModelInfo, blabladorFetch } from "@juena-zotero/core";
 import { levelsForUi } from "../agent/levels.ts";
 import type { Settings } from "./settings.ts";
 
@@ -35,14 +35,14 @@ export class Options {
     settings.onChange(() => (this.listed = null));
   }
 
-  /** The model ids Blablador lists (asked once per key and endpoint); null when it cannot be asked. */
-  private async listedModels(baseUrl: string, apiKey: string | null): Promise<Set<string> | null> {
+  /** The model ids Blablador lists (asked once per key); null when it cannot be asked. */
+  private async listedModels(apiKey: string | null): Promise<Set<string> | null> {
     if (!apiKey) return null;
-    const key = `${baseUrl}\u0000${apiKey.length}\u0000${apiKey.slice(-4)}`;
+    const key = `${apiKey.length}\u0000${apiKey.slice(-4)}`;
     if (this.listed?.key !== key) {
       const ids = (async () => {
         try {
-          const response = await this.fetch(`${baseUrl}/models`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10_000) });
+          const response = await blabladorFetch(this.fetch)(`${BLABLADOR_BASE_URL}/models`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10_000) });
           if (!response.ok) return null;
           return new Set((((await response.json()) as { data?: { id?: string }[] }).data ?? []).map((m) => m.id ?? ""));
         } catch {
@@ -58,7 +58,7 @@ export class Options {
 
   async options(): Promise<ChatOptions> {
     const v = await this.settings.values();
-    const listed = await this.listedModels(v.base_url, v.api_key);
+    const listed = await this.listedModels(v.api_key);
     return {
       provider: "blablador",
       default_model: v.model,

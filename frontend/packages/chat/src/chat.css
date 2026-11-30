@@ -1298,3 +1298,28 @@
     outline-offset: -2px;
   }
 }
+
+/* An image in an answer: a button until the user asks for it (no automatic remote loads). */
+.jz-chat .md-image-load {
+  padding: 2px 8px;
+  border: 1px dashed var(--border-strong, #cfcac2);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--muted, #6d6a64);
+  cursor: pointer;
+}
+
+.jz-chat .md-image-load:hover {
+  color: var(--text, #1d1c1a);
+}
+
+.jz-chat .md-image {
+  max-width: 100%;
+}
+
+/* A cited passage whose paper was re-indexed after the answer. */
+.jz-chat .sources .src-changed {
+  font-size: 12px;
+  color: var(--warn, #b26a00);
+}

@@ -160,7 +160,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
               busy={busy}
               footer={
                 <p className="hint" id={hint("api_key")}>
-                  Your key stays in Zotero's password store on this computer. Get one at helmholtz-blablador.fz-juelich.de.
+                  Your key stays in Zotero's password store on this computer. Create one as a personal access token on
+                  Helmholtz Codebase (codebase.helmholtz.cloud, with your university account); it is valid for at most a year.
                 </p>
               }
             >
@@ -188,7 +189,6 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   ))}
                 </fieldset>
               )}
-              {field("base_url", "Endpoint", { placeholder: "https://api.blablador.fz-juelich.de/v1", optional: true })}
             </Card>
 
             <Card title="Indexing" subtitle="Zotero's own text extraction, embedded with Blablador">

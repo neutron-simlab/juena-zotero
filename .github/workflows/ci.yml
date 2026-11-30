@@ -1,7 +1,8 @@
 name: CI
 
-# Tests and builds every push to development and every pull request. The built plugin is kept as
-# a workflow artifact for 14 days, to try a change before it is released.
+# Tests and builds every push to development and every pull request, on Linux, Windows and macOS
+# (the plugin ships no platform-specific code, but the build and tests must work everywhere). The
+# plugin built on Linux is kept as a workflow artifact for 14 days, to try a change before release.
 on:
   push:
     branches: [development]
@@ -17,7 +18,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: frontend
@@ -42,6 +47,7 @@ jobs:
       - run: npm run build:zotero
 
       - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-24.04'
         with:
           name: juena-zotero-${{ github.sha }}
           path: frontend/apps/zotero/build/juena-zotero.xpi

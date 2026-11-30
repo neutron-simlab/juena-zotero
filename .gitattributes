@@ -1,0 +1,6 @@
+# The same line endings on every system (Windows CI checks out with LF too), so text the tests
+# hash or compare is identical everywhere.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.xpi binary

@@ -7,6 +7,21 @@ import { ChatOpenAI, ChatOpenAICompletions } from "@langchain/openai";
 export const BLABLADOR_BASE_URL = "https://api.blablador.fz-juelich.de/v1";
 export const DEFAULT_MODEL = "deepseek-v4.1-flash-at-hzdr";
 
+/**
+ * The fetch every Blablador request goes through (models, chat, embeddings, reranking): it reaches
+ * the official endpoint and nothing else, and refuses redirects, which could hand a request carrying
+ * the API key to another host.
+ */
+export function blabladorFetch(fetchImpl: typeof fetch = fetch): typeof fetch {
+  return (input, init) => {
+    const url = typeof input === "string" ? input : "href" in input ? input.href : input.url;
+    if (!url.startsWith(`${BLABLADOR_BASE_URL}/`)) {
+      return Promise.reject(new TypeError(`Refused: JüNA sends requests only to ${BLABLADOR_BASE_URL}.`));
+    }
+    return fetchImpl(input, { ...init, redirect: "error" });
+  };
+}
+
 /** How a model's reasoning is switched: a chat-template flag, `reasoning_effort`, or not at all. */
 export type ReasoningSwitch = "thinking" | "enable_thinking" | "effort" | null;
 
@@ -47,6 +62,7 @@ export function reasoningFields(model: ModelInfo | undefined, level: Level): Rec
 
 export interface ModelSettings {
   apiKey: string;
+  /** Always BLABLADOR_BASE_URL: the endpoint is not a setting. */
   baseURL: string;
   /** The fetch to use (inside Zotero: the engine's, which has network access). */
   fetch?: typeof fetch;

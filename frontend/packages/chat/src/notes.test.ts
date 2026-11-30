@@ -9,12 +9,14 @@ test("citation links carry the page and, from a search, the passage", () => {
     attachmentKey: "ATT00001",
     page: 4,
     chunk: 12,
+    revision: null,
   });
-  assert.deepEqual(parseCitation("/api/zotero/open?item=ATT00001&page=4"), { attachmentKey: "ATT00001", page: 4, chunk: null });
+  assert.deepEqual(parseCitation("/api/zotero/open?item=ATT00001&page=4"), { attachmentKey: "ATT00001", page: 4, chunk: null, revision: null });
   assert.deepEqual(parseCitation("zotero://open-pdf/library/items/ATT00001?page=2"), {
     attachmentKey: "ATT00001",
     page: 2,
     chunk: null,
+    revision: null,
   });
 });
 

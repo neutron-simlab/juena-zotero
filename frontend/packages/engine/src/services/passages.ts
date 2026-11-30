@@ -5,7 +5,7 @@
 import type { SqliteStore } from "@juena-zotero/rag";
 import type { Library } from "../library/library.ts";
 import { label_from } from "../library/metadata.ts";
-import { notFound } from "./errors.ts";
+import { conflict, notFound } from "./errors.ts";
 
 const PASSAGE_SQL = `
   SELECT c.text, c.extra, c.source_uri, s.title, s.authors
@@ -51,7 +51,17 @@ export class Passages {
     return (await this.heights.get(attachmentKey)!)[page - 1] || null;
   }
 
-  async passage(attachmentKey: string, chunk: number) {
+  /**
+   * A cited passage. With the citation's revision, a paper re-indexed since then is refused (409):
+   * its passages may be numbered differently, so the chunk could be other evidence.
+   */
+  async passage(attachmentKey: string, chunk: number, revision: string | null = null) {
+    if (revision) {
+      const [source] = await this.store.db.run("SELECT active_revision FROM sources WHERE source_id = ?", [`zotero:${attachmentKey}`]);
+      if (source && String(source.get("active_revision")) !== revision) {
+        throw conflict("This paper was re-indexed after the answer was written; the cited passage may have changed.");
+      }
+    }
     const [row] = await this.store.db.run(PASSAGE_SQL, [`zotero:${attachmentKey}`, chunk]);
     if (!row) throw notFound("No such passage in the index (re-indexed since?)");
     const extra = JSON.parse(String(row.get("extra") ?? "{}")) as { pages?: number[]; year?: number | null; heading_path?: string[]; provenance?: { page_no: number; bbox: number[] | null }[] };

@@ -205,6 +205,8 @@ export interface Citation {
   attachmentKey: string;
   page: number | null;
   chunk: number | null;
+  /** The index revision the chunk number belongs to (links written before revisions: null). */
+  revision: string | null;
 }
 
 const ZOTERO_KEY = /^[A-Z0-9]{8}$/;
@@ -234,10 +236,12 @@ export function parseCitation(href: string | undefined): Citation | null {
   const page = Number(url.searchParams.get("page"));
   const chunkParam = url.searchParams.get("chunk");
   const chunk = chunkParam === null || chunkParam === "" ? NaN : Number(chunkParam);
+  const revision = url.searchParams.get("rev");
   return {
     attachmentKey: key,
     page: Number.isInteger(page) && page > 0 ? page : null,
     chunk: Number.isInteger(chunk) && chunk >= 0 ? chunk : null,
+    revision: revision && /^[0-9a-f]{8,64}$/.test(revision) ? revision : null,
   };
 }
 
@@ -257,7 +261,7 @@ export function citationsIn(text: string): CitedSource[] {
   for (const match of text.matchAll(MARKDOWN_LINK)) {
     const citation = parseCitation(match[2]);
     if (!citation) continue;
-    const id = `${citation.attachmentKey}:${citation.page ?? ""}:${citation.chunk ?? ""}`;
+    const id = `${citation.attachmentKey}:${citation.page ?? ""}:${citation.chunk ?? ""}:${citation.revision ?? ""}`;
     if (seen.has(id)) continue;
     seen.add(id);
     out.push({ label: match[1].replace(/^\(|\)$/g, ""), href: match[2], citation });

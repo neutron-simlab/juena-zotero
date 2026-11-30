@@ -4,11 +4,16 @@
 
 export const CITE_PATH = "/api/zotero/open";
 
-/** A Markdown link that opens the PDF at the page in Zotero. */
-export function cite(label: string, attachmentKey: string, page: number | null, chunk: number | null = null): string {
+/**
+ * A Markdown link that opens the PDF at the page in Zotero. A passage (chunk) is named with the
+ * revision its number belongs to: re-indexing can renumber passages, and the link must not then
+ * highlight different evidence.
+ */
+export function cite(label: string, attachmentKey: string, page: number | null, chunk: number | null = null, revision: string | null = null): string {
   let query = `item=${attachmentKey}`;
   if (page) query += `&page=${page}`;
   if (page && chunk !== null) query += `&chunk=${chunk}`;
+  if (page && chunk !== null && revision) query += `&rev=${revision}`;
   const text = page ? `(${label}, p. ${page})` : `(${label})`;
   return `[${text}](${CITE_PATH}?${query})`;
 }

@@ -3,7 +3,7 @@ export { ASK_USER, ASK_USER_DESCRIPTION, type ClarificationValue, MAX_OPTIONS, a
 export { CHECKPOINT_SCHEMA, SqliteSaver } from "./checkpoint/sqlite.ts";
 export { EventMapper, type ToolLabeler, type WireEvent } from "./events.ts";
 export {
-  BLABLADOR_BASE_URL, BlabladorChatModel, CATALOGUE, DEFAULT_MODEL, type Level, MAX_RETRIES, MAX_TOKENS, type ModelInfo,
+  BLABLADOR_BASE_URL, BlabladorChatModel, blabladorFetch, CATALOGUE, DEFAULT_MODEL, type Level, MAX_RETRIES, MAX_TOKENS, type ModelInfo,
   type ModelSettings, type ReasoningSwitch, TIMEOUT_MS, buildChatModel, findModel, forgetChatModels, reasoningFields,
 } from "./models.ts";
 export { type TurnContext, runtimeModelMiddleware, turnContext } from "./runtimeModel.ts";

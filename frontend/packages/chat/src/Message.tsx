@@ -61,7 +61,29 @@ function MarkdownLink({ href, children, node: _node, ...rest }: ComponentProps<"
   );
 }
 
-const markdownComponents = { a: MarkdownLink };
+/**
+ * An image in an answer loads only when the user asks: fetching a remote image would tell its host
+ * that this computer is reading the answer.
+ */
+function MarkdownImage({ src, alt }: ComponentProps<"img"> & { node?: unknown }) {
+  const [shown, setShown] = useState(false);
+  const url = typeof src === "string" ? src : "";
+  if (!url) return null;
+  if (shown) return <img className="md-image" src={url} alt={alt ?? ""} />;
+  let host = url;
+  try {
+    host = new URL(url).host || url;
+  } catch {
+    // Not a full address: show it as it is.
+  }
+  return (
+    <button type="button" className="md-image-load" title={url} onClick={() => setShown(true)}>
+      Show image{alt ? ` “${alt}”` : ""} from {host}
+    </button>
+  );
+}
+
+const markdownComponents = { a: MarkdownLink, img: MarkdownImage };
 const remarkPlugins = [remarkGfm, remarkMath];
 // A formula KaTeX cannot read is shown as its source, never as an error.
 const rehypePlugins: NonNullable<ComponentProps<typeof ReactMarkdown>["rehypePlugins"]> = [
@@ -86,7 +108,10 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
 // ---------------------------------------------------------------- what the answer used
 
 const passageCache = new Map<string, Promise<Passage>>();
-const sourceId = (s: CitedSource) => `${s.citation.attachmentKey}:${s.citation.chunk}`;
+const sourceId = (s: CitedSource) => `${s.citation.attachmentKey}:${s.citation.chunk}:${s.citation.revision ?? ""}`;
+/** The lookup refused the passage: the paper was re-indexed after the answer (ApiError 409). */
+const CHANGED = "changed" as const;
+const isChanged = (error: unknown) => (error as { status?: number } | null)?.status === 409;
 const snippet = (text: string) => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > 220 ? `${flat.slice(0, 217)}…` : flat;
@@ -97,7 +122,7 @@ function Sources({ text }: { text: string }) {
   const sources = useMemo(() => citationsIn(text), [text]);
   const { onCite, loadPassage, highlight } = useContext(LinkContext);
   const [open, setOpen] = useState(false);
-  const [passages, setPassages] = useState<Record<string, Passage | null>>({});
+  const [passages, setPassages] = useState<Record<string, Passage | typeof CHANGED | null>>({});
   const [highlighting, setHighlighting] = useState(false);
   const [highlightNote, setHighlightNote] = useState<string | null>(null);
   const highlightable = sources.filter((s) => s.citation.chunk !== null);
@@ -119,16 +144,16 @@ function Sources({ text }: { text: string }) {
     if (!open || !loadPassage) return;
     let cancelled = false;
     for (const source of sources) {
-      const { attachmentKey, chunk } = source.citation;
+      const { attachmentKey, chunk, revision } = source.citation;
       if (chunk === null || sourceId(source) in passages) continue;
       const key = sourceId(source);
-      if (!passageCache.has(key)) passageCache.set(key, loadPassage(attachmentKey, chunk));
+      if (!passageCache.has(key)) passageCache.set(key, loadPassage(attachmentKey, chunk, revision));
       passageCache
         .get(key)!
         .then((p) => !cancelled && setPassages((all) => ({ ...all, [key]: p })))
-        .catch(() => {
+        .catch((error: unknown) => {
           passageCache.delete(key);
-          if (!cancelled) setPassages((all) => ({ ...all, [key]: null }));
+          if (!cancelled) setPassages((all) => ({ ...all, [key]: isChanged(error) ? CHANGED : null }));
         });
     }
     return () => {
@@ -144,12 +169,16 @@ function Sources({ text }: { text: string }) {
       </summary>
       <ol>
         {sources.map((s) => {
-          const passage = passages[sourceId(s)];
+          const found = passages[sourceId(s)];
+          const passage = found === CHANGED ? null : found;
           const body = (
             <>
               <span className="src-label">{s.label}</span>
               {passage?.section && <span className="src-section">{passage.section}</span>}
               {passage?.text && <span className="src-snippet">{snippet(passage.text)}</span>}
+              {found === CHANGED && (
+                <span className="src-changed">Re-indexed since this answer: the passage may have changed, so it opens at the page.</span>
+              )}
             </>
           );
           return (
@@ -180,11 +209,12 @@ function Sources({ text }: { text: string }) {
   );
 }
 
-function describeHighlights({ created, existing, missing }: HighlightResult): string {
+function describeHighlights({ created, existing, missing, changed }: HighlightResult): string {
   const parts = [];
   if (created) parts.push(`${created} highlight${created === 1 ? "" : "s"} added`);
   if (existing) parts.push(`${existing} already there`);
   if (missing) parts.push(`${missing} not found in this library`);
+  if (changed) parts.push(`${changed} left out: re-indexed since this answer`);
   return parts.length ? `${parts.join(", ")}.` : "Nothing to highlight.";
 }
 

@@ -24,6 +24,8 @@ import type { HistoryFiles } from "./history.ts";
 import { citationLinksMiddleware, thinkingLevelMiddleware } from "./levels.ts";
 import { SYSTEM, scopedSystemPrompt } from "./prompt.ts";
 import { zoteroContext } from "./runContext.ts";
+import { requestAccessTool } from "./access.ts";
+import { type ScopeApprovals, memoryApprovals } from "./scopeGuard.ts";
 import { makeTools } from "./tools.ts";
 import { makeWebTools } from "./web.ts";
 
@@ -57,6 +59,8 @@ export interface AgentDeps {
   fetch?: typeof fetch;
   /** Tests: smaller summarization thresholds. */
   summaryTrigger?: { type: "tokens" | "messages"; value: number }[];
+  /** Papers the user allowed beyond a chat's scope (request_access); in memory when not given. */
+  approvals?: ScopeApprovals;
 }
 
 /** The compiled agent (typed loosely: its generic type does not survive this many middleware). */
@@ -79,9 +83,15 @@ export function zoteroMiddleware(deps: AgentDeps) {
   ];
 }
 
-/** The agent's tools: the library tools, web search and ask_user. */
+/** The agent's tools: the library tools (held to the chat's scope), request_access, web search and ask_user. */
 export function zoteroTools(deps: AgentDeps) {
-  return [...makeTools(deps), ...makeWebTools({ tavilyKey: deps.tavilyKey, fetch: deps.fetch }), askUserTool(AGENT_ID)];
+  const approvals = deps.approvals ?? memoryApprovals();
+  return [
+    ...makeTools({ ...deps, approvals }),
+    requestAccessTool({ library: deps.library, approvals, askedBy: AGENT_ID }),
+    ...makeWebTools({ tavilyKey: deps.tavilyKey, fetch: deps.fetch }),
+    askUserTool(AGENT_ID),
+  ];
 }
 
 export function buildZoteroAgent(deps: AgentDeps, middleware: unknown[] = zoteroMiddleware(deps), tools: unknown[] = zoteroTools(deps)): ZoteroAgent {

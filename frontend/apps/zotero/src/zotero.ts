@@ -158,7 +158,7 @@ export function currentPage(tabID: string | null): number | null {
  */
 export async function openCitation(
   citation: Citation,
-  loadPassage?: (attachmentKey: string, chunk: number) => Promise<Passage>,
+  loadPassage?: (attachmentKey: string, chunk: number, revision?: string | null) => Promise<Passage>,
 ): Promise<boolean> {
   const Z = zotero();
   const attachment = Z.Items.getByLibraryAndKey(Z.Libraries.userLibraryID, citation.attachmentKey);
@@ -166,12 +166,12 @@ export async function openCitation(
   let location: ReaderLocation | undefined = citation.page ? { pageIndex: citation.page - 1 } : undefined;
   if (citation.chunk !== null && loadPassage) {
     try {
-      const passage = await loadPassage(citation.attachmentKey, citation.chunk);
+      const passage = await loadPassage(citation.attachmentKey, citation.chunk, citation.revision);
       if (passage.page && passage.rects.length) {
         location = { position: { pageIndex: passage.page - 1, rects: passage.rects } };
       }
     } catch {
-      // the page is good enough
+      // The page is good enough (also when the paper was re-indexed since: no highlight then).
     }
   }
   try {
@@ -192,20 +192,26 @@ export const HIGHLIGHT_TAG = "JüNA";
  */
 export async function highlightPassages(
   citations: Citation[],
-  loadPassage: (attachmentKey: string, chunk: number) => Promise<Passage>,
-): Promise<{ created: number; existing: number; missing: number }> {
+  loadPassage: (attachmentKey: string, chunk: number, revision?: string | null) => Promise<Passage>,
+): Promise<{ created: number; existing: number; missing: number; changed: number }> {
   const Z = zotero();
   let created = 0;
   let existing = 0;
   let missing = 0;
+  let changed = 0;
   let first: { id: number; location: ReaderLocation } | null = null;
   for (const citation of citations) {
     const attachment = Z.Items.getByLibraryAndKey(Z.Libraries.userLibraryID, citation.attachmentKey);
     let passage: Passage | null = null;
     if (attachment && citation.chunk !== null) {
       try {
-        passage = await loadPassage(citation.attachmentKey, citation.chunk);
-      } catch {
+        passage = await loadPassage(citation.attachmentKey, citation.chunk, citation.revision);
+      } catch (error) {
+        // Re-indexed since the answer: the passage may be other evidence now, so no highlight.
+        if ((error as { status?: number } | null)?.status === 409) {
+          changed += 1;
+          continue;
+        }
         passage = null;
       }
     }
@@ -244,7 +250,7 @@ export async function highlightPassages(
       Z.logError(e);
     }
   }
-  return { created, existing, missing };
+  return { created, existing, missing, changed };
 }
 
 /** Show an item in the library (the related-papers list). False when it is not in this library. */

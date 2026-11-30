@@ -1,7 +1,7 @@
 // Every service the panel uses, built once per engine on the engine's database and Zotero, and
 // rebuilt where they depend on the settings (models, embedder, reranker, agent) when those change.
 
-import { BLABLADOR_BASE_URL, Chats, type ModelSettings, SqliteSaver, forgetChatModels } from "@juena-zotero/core";
+import { BLABLADOR_BASE_URL, Chats, type ModelSettings, SqliteSaver, blabladorFetch, forgetChatModels } from "@juena-zotero/core";
 import {
   BlabladorEmbedder, BlabladorReranker, DEFAULT_DIMENSION, DEFAULT_EMBEDDING_MODEL, type Embedder, type Reranker, SqliteStore,
 } from "@juena-zotero/rag";
@@ -12,6 +12,7 @@ import type { HostEnv } from "../host.ts";
 import { geckoDocumentFiles } from "../indexing/documents.ts";
 import { Indexer } from "../indexing/indexer.ts";
 import { IndexJob } from "../indexing/job.ts";
+import { pruneDeleted } from "../indexing/prune.ts";
 import { IndexService } from "../indexing/service.ts";
 import { IndexState } from "../indexing/state.ts";
 import { ZoteroLibrary } from "../library/zotero.ts";
@@ -38,6 +39,8 @@ export interface EngineServices {
   threads: Threads;
   chat: ChatService;
   index: IndexService;
+  /** Stop listening to Zotero (the engine is closing). */
+  dispose(): void;
 }
 
 /** Blablador's embedding model with the key and endpoint of the moment. */
@@ -46,7 +49,7 @@ function settingsEmbedder(current: () => SettingsValues, fetchImpl: typeof fetch
   const get = () => {
     const v = current();
     if (!v.api_key) throw new Error("No Blablador API key yet: add it in Zotero's Settings → JüNA.");
-    built ??= new BlabladorEmbedder({ apiKey: v.api_key, baseURL: v.base_url, fetch: fetchImpl });
+    built ??= new BlabladorEmbedder({ apiKey: v.api_key, baseURL: BLABLADOR_BASE_URL, fetch: fetchImpl });
     return built;
   };
   return {
@@ -62,7 +65,7 @@ function settingsReranker(current: () => SettingsValues, fetchImpl: typeof fetch
   const get = () => {
     const v = current();
     if (!v.api_key) throw new Error("No Blablador API key yet: add it in Zotero's Settings → JüNA.");
-    built ??= new BlabladorReranker({ apiKey: v.api_key, baseURL: v.base_url, fetch: fetchImpl });
+    built ??= new BlabladorReranker({ apiKey: v.api_key, baseURL: BLABLADOR_BASE_URL, fetch: fetchImpl });
     return built;
   };
   return {
@@ -83,14 +86,16 @@ export interface ServiceOptions {
 
 export async function createServices(env: HostEnv, db: Db, work: Work, options: ServiceOptions = {}): Promise<EngineServices> {
   const fetchImpl = env.fetch ?? fetch;
+  // Every request that carries the Blablador key goes to the official endpoint only.
+  const blablador = blabladorFetch(fetchImpl);
   const dir = (name: string) => PathUtils.join(options.dataDir ?? env.dataDir, name);
   const settings = new Settings(options.prefs ?? zoteroPrefs(env.Zotero), options.secrets ?? loginManagerSecrets());
   let current = await settings.values();
-  const modelSettings = (): ModelSettings => ({ apiKey: current.api_key ?? "", baseURL: current.base_url || BLABLADOR_BASE_URL, fetch: fetchImpl });
+  const modelSettings = (): ModelSettings => ({ apiKey: current.api_key ?? "", baseURL: BLABLADOR_BASE_URL, fetch: blablador });
 
   const library = new ZoteroLibrary(env.Zotero);
-  const embedder = settingsEmbedder(() => current, fetchImpl);
-  const reranker = settingsReranker(() => current, fetchImpl);
+  const embedder = settingsEmbedder(() => current, blablador);
+  const reranker = settingsReranker(() => current, blablador);
   const store = await SqliteStore.open(db, { embedder, reranker });
   const files = geckoDocumentFiles(dir("documents"));
   const history = geckoHistoryFiles(dir("conversations"));
@@ -104,11 +109,31 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
   threads = new Threads(db, library, chats);
 
   const state = new IndexState(db);
+
+  // PDFs deleted for good leave the index with them: the ones Zotero reports as deleted at once,
+  // and, once per start, any deleted while the plugin was off (a sweep with a safety limit).
+  const prune = { library, store, files, state };
+  const logPrune = (what: string, result: { removed: string[]; refused?: string }) => {
+    if (result.removed.length) env.log(`${what}: removed ${result.removed.length} deleted PDF(s) from the index`);
+    if (result.refused) env.log(`${what}: ${result.refused}`);
+  };
+  void work.start("prune", () => pruneDeleted(prune)).then((r) => logPrune("index sweep", r), (e) => env.Zotero?.logError?.(e));
+  const observer = env.Zotero?.Notifier?.registerObserver?.(
+    {
+      notify(event: string, _type: string, _ids: unknown[], extraData: Record<string, { key?: string }> | undefined) {
+        if (event !== "delete") return;
+        const keys = Object.values(extraData ?? {}).map((d) => d?.key).filter((k): k is string => typeof k === "string");
+        if (keys.length) void work.start("prune", () => pruneDeleted(prune, keys)).then((r) => logPrune("deleted in Zotero", r), (e) => env.Zotero?.logError?.(e));
+      },
+    },
+    ["item"],
+    "juena-zotero-index",
+  );
   const job = new IndexJob(library, new Indexer({ library, store, files, chunker: zoteroChunker() }), { maxPages: current.max_pages, state });
 
   let agent: ZoteroAgent | null = null;
   const agentNow = () =>
-    (agent ??= buildZoteroAgent({ library, store, files, uploads, saver, history, settings: modelSettings, tavilyKey: () => current.tavily_key, fetch: fetchImpl }));
+    (agent ??= buildZoteroAgent({ library, store, files, uploads, saver, history, settings: modelSettings, tavilyKey: () => current.tavily_key, fetch: fetchImpl, approvals: threads }));
 
   settings.onChange(() => {
     void settings.values().then((v) => {
@@ -124,7 +149,7 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
   return {
     settings,
     testModel: async (payload) => checkModel(await settings.resolve(payload), fetchImpl),
-    options: new Options(settings, fetchImpl),
+    options: new Options(settings, blablador),
     browse: new Browse(library, store, async () => current.max_pages),
     passages: new Passages(library, store),
     related: new Related(library, fetchImpl),
@@ -137,5 +162,8 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
       logError: (error) => env.Zotero?.logError?.(error),
     }),
     index: new IndexService(job, library, state, work),
+    dispose: () => {
+      if (observer) env.Zotero?.Notifier?.unregisterObserver?.(observer);
+    },
   };
 }

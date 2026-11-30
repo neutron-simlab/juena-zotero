@@ -53,8 +53,11 @@ export interface Client {
   getItem(itemKey: string): Promise<ItemStatus>;
   /** Works a paper cites, works citing it, or similar works (read-only, from OpenAlex). */
   getRelated(itemKey: string, kind: RelatedKind, limit?: number): Promise<RelatedResponse>;
-  /** One cited passage: its page, the boxes to highlight, its text and section. */
-  getPassage(attachmentKey: string, chunk: number): Promise<Passage>;
+  /**
+   * One cited passage: its page, the boxes to highlight, its text and section. With the citation's
+   * revision, a paper re-indexed since then is refused (ApiError 409: the passage may have changed).
+   */
+  getPassage(attachmentKey: string, chunk: number, revision?: string | null): Promise<Passage>;
   setThreadScope(threadId: string, scope: ThreadScope): Promise<void>;
   /** What the next message is about and how to answer it; send before every message. */
   setTurn(threadId: string, turn: TurnBody): Promise<void>;

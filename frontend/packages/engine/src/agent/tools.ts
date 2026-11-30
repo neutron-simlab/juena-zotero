@@ -2,6 +2,9 @@
 // (src/juena_for_zotero/agent/tools.py, modelled on llm-for-zotero's read tools), and library_survey,
 // which finds the relevant papers for questions across many. They return ready-made `cite` links;
 // the system prompt tells the model to copy them, never to build its own.
+//
+// Every one of them stays inside the chat's scope (ScopeGuard): its papers, its collection or the
+// whole library, plus papers the user allowed in this chat with request_access (access.ts).
 
 import { type ToolLabel, code, describe, quote } from "@juena-zotero/core";
 import { type SearchHit, type SearchResult, type SqliteStore, source_of } from "@juena-zotero/rag";
@@ -14,7 +17,8 @@ import { ItemNotFoundError, type Library, type PdfTarget, targetSourceId } from 
 import { type ItemData, authors, is_pdf, label, label_from, year } from "../library/metadata.ts";
 import { cite } from "./citations.ts";
 import { scopeOf } from "./runContext.ts";
-import { type Scope, scopeKind } from "./scope.ts";
+import { LIBRARY, type Scope, scopeKind } from "./scope.ts";
+import { type ScopeApprovals, ScopeGuard, memoryApprovals } from "./scopeGuard.ts";
 
 export const MAX_PAPER_CHARS = 12_000;
 /** library_survey: passages compared by vector (each paper's best one is reranked), papers returned, passage length. */
@@ -35,6 +39,7 @@ export const TOOL_LABELS: Record<string, ToolLabel> = {
   web_search: (a) => describe("Search the web", quote(a.query), ": "),
   web_read: (a) => describe("Read web page", code(a.url)),
   ask_user: (a) => describe("Asking you", quote(a.question), ": "),
+  request_access: () => describe("Asking you to allow another paper"),
 };
 
 function htmlToText(html: string, limit: number): string {
@@ -43,6 +48,16 @@ function htmlToText(html: string, limit: number): string {
 }
 
 const unknownItem = (key: string) => ({ error: `No item with key ${key} in the library. Find the right key with library_search.` });
+const trashedItem = (key: string) => ({ error: `${key} is in the Zotero trash; it cannot be read.` });
+export const outsideScope = (key: string, scope: Scope) => ({
+  error: `${key} is outside this chat's scope (${scope.description}). To read it, ask the user with request_access.`,
+});
+
+/** The chat (thread) a tool runs in, from the run's config. */
+export function threadIdOf(runtime: unknown): string | null {
+  const r = runtime as { configurable?: { thread_id?: string }; config?: { configurable?: { thread_id?: string } } } | null;
+  return r?.configurable?.thread_id ?? r?.config?.configurable?.thread_id ?? null;
+}
 const str = (data: ItemData, field: string) => (typeof data[field] === "string" && data[field] ? (data[field] as string) : null);
 const titleOf = (data: ItemData) => str(data, "title");
 
@@ -76,33 +91,73 @@ export interface ToolDeps {
   library: Library;
   store: SqliteStore;
   files: DocumentFiles;
+  /** Papers the user allowed beyond a chat's scope (request_access); kept per chat. */
+  approvals?: ScopeApprovals;
 }
 
-export function makeTools({ library, store, files }: ToolDeps) {
-  /**
-   * PDFs to search (the given items, else the scope's; null for the whole library), and unknown keys.
-   * A model can pass a key that is not in the library (misremembered or made up); those are left out
-   * and reported instead of failing the whole search.
-   */
-  async function scopeTargets(itemKeys: string[] | null | undefined, scope: Scope): Promise<[PdfTarget[] | null, string[]]> {
-    const keys = itemKeys?.length ? itemKeys : scope.item_keys;
-    const unknown: string[] = [];
-    for (const key of keys) if (!(await tryItem(library, key))) unknown.push(key);
-    const known = keys.filter((k) => !unknown.includes(k));
-    if (known.length || (!keys.length && scopeKind(scope) !== "library")) return [await selectTargets(library, scope.collection_key, known), unknown];
-    return [keys.length ? [] : null, unknown];
+/** The words of a library_search, matched against an item's catalogue fields (a paper chat's own search). */
+function matchesText(item: ItemData, text: string | null | undefined): boolean {
+  const words = (text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const creators = ((item.creators as { lastName?: string; firstName?: string; name?: string }[] | undefined) ?? [])
+    .map((c) => [c.lastName, c.firstName, c.name].filter(Boolean).join(" "));
+  const tags = ((item.tags as { tag: string }[] | undefined) ?? []).map((t) => t.tag);
+  const fields = ["title", "date", "DOI", "publicationTitle", "bookTitle", "abstractNote"].map((f) => str(item, f) ?? "");
+  const haystack = [...fields, ...creators, ...tags].join(" ").toLowerCase();
+  return words.every((w) => haystack.includes(w));
+}
+
+export function makeTools({ library, store, files, approvals = memoryApprovals() }: ToolDeps) {
+  const guard = new ScopeGuard(library);
+  /** Papers the user allowed in this run's chat. */
+  const allowedOf = async (runtime: unknown) => {
+    const threadId = threadIdOf(runtime);
+    return threadId ? approvals.approved(threadId) : [];
+  };
+  /** The error to return instead of reading an item, or null when this chat may read it. */
+  async function refusal(runtime: unknown, key: string): Promise<Record<string, unknown> | null> {
+    const scope = scopeOf(runtime as never);
+    const access = await guard.check(scope, await allowedOf(runtime), key);
+    if (access.ok) return null;
+    return access.reason === "unknown" ? unknownItem(key) : access.reason === "trashed" ? trashedItem(key) : outsideScope(key, scope);
   }
 
-  const listCollections = tool(async () => ({ collections: await library.collections() }), {
-    name: "list_collections",
-    description: "List the Zotero collections: key, name, parent collection key and item count.",
-    schema: z.object({}),
-  });
+  const listCollections = tool(
+    async (_input, runtime) => {
+      const scope = scopeOf(runtime);
+      const all = await library.collections();
+      if (scopeKind(scope) === "library") return { collections: all };
+      if (scopeKind(scope) === "collection") return { collections: all.filter((c) => c.key === scope.collection_key) };
+      return { collections: [], note: "This chat is about particular papers; the library's collections are outside its scope." };
+    },
+    {
+      name: "list_collections",
+      description: "List the Zotero collections in this chat's scope: key, name, parent collection key and item count.",
+      schema: z.object({}),
+    },
+  );
 
   const librarySearch = tool(
     async ({ text, collection_key, limit }, runtime) => {
-      const scope = collection_key || scopeOf(runtime).collection_key;
-      const items = await library.topItems({ collectionKey: scope, text, limit: Math.max(1, Math.min(limit, 50)) });
+      const chat = scopeOf(runtime);
+      const kind = scopeKind(chat);
+      const n = Math.max(1, Math.min(limit, 50));
+      if (kind !== "library" && collection_key && collection_key !== chat.collection_key) {
+        return { error: `The collection ${collection_key} is outside this chat's scope (${chat.description}).` };
+      }
+      let items: ItemData[];
+      if (kind === "items") {
+        // The papers in scope and those allowed: Zotero's search does not take a list of keys.
+        items = [];
+        for (const key of [...chat.item_keys, ...(await allowedOf(runtime))]) {
+          const access = await guard.check(chat, await allowedOf(runtime), key);
+          if (access.ok && !items.some((i) => i.key === access.top.key) && matchesText(access.top, text)) items.push(access.top);
+        }
+        items = items.slice(0, n);
+      } else {
+        items = await library.topItems({ collectionKey: kind === "collection" ? chat.collection_key : (collection_key ?? null), text, limit: n });
+      }
+      const scope = kind === "library" ? collection_key || null : chat.description;
       const revisions = await storedRevisions(store);
       const pdfs = new Map<string, PdfTarget[]>();
       for (const target of await library.pdfTargets(items)) pdfs.set(target.item.key, [...(pdfs.get(target.item.key) ?? []), target]);
@@ -122,11 +177,11 @@ export function makeTools({ library, store, files }: ToolDeps) {
     {
       name: "library_search",
       description:
-        "Find items by title, creator, year, tags or full text (Zotero's own search).\n\n" +
-        "Searches the conversation's collection unless collection_key is given; otherwise the whole library, also when " +
-        'the conversation is about one paper. Use it for catalogue questions ("which papers by X", "what is in this ' +
-        'collection") and to find item keys. It matches words in titles, authors, tags and text; it cannot tell which ' +
-        "papers are about a topic, so use library_survey for that.",
+        "Find items by title, creator, year, tags or full text (Zotero's own search), within this chat's scope: its " +
+        "papers, its collection, or the whole library (where collection_key narrows it to one collection).\n\n" +
+        'Use it for catalogue questions ("which papers by X", "what is in this collection") and to find item keys. It ' +
+        "matches words in titles, authors, tags and text; it cannot tell which papers are about a topic, so use " +
+        "library_survey for that. Papers outside the scope can only be read after request_access.",
       schema: z.object({
         text: z.string().nullable().optional(),
         collection_key: z.string().nullable().optional(),
@@ -136,8 +191,10 @@ export function makeTools({ library, store, files }: ToolDeps) {
   );
 
   const libraryRead = tool(
-    async ({ item_key, sections }) => {
+    async ({ item_key, sections }, runtime) => {
       const wanted = new Set(sections?.length ? sections : ["metadata", "notes", "annotations", "attachments"]);
+      const refused = await refusal(runtime, item_key);
+      if (refused) return refused;
       const item = await tryItem(library, item_key);
       if (!item) return unknownItem(item_key);
       const out: Record<string, unknown> = { key: item_key, label: label(item) };
@@ -185,7 +242,7 @@ export function makeTools({ library, store, files }: ToolDeps) {
     },
     {
       name: "library_read",
-      description: "Read one item: its metadata and abstract, child notes, PDF annotations and attachments.",
+      description: "Read one item in this chat's scope: its metadata and abstract, child notes, PDF annotations and attachments.",
       schema: z.object({
         item_key: z.string(),
         sections: z.array(z.enum(["metadata", "notes", "annotations", "attachments"])).nullable().optional(),
@@ -193,19 +250,66 @@ export function makeTools({ library, store, files }: ToolDeps) {
     },
   );
 
-  const NONE_KNOWN = "None of these item keys is in the library. Find the right keys with library_search.";
+  const NONE_KNOWN = "None of these item keys can be searched here. Find the right keys with library_search.";
+  const OUTSIDE = "Some keys are outside this chat's scope (outside_scope); to search them, ask the user with request_access.";
   const NONE_INDEXED = "No paper in scope is indexed yet; ask the user to press Index for these papers.";
 
-  /** The indexed sources to search (null: the whole library), papers in scope not indexed yet, unknown keys. */
-  async function indexedScope(itemKeys: string[] | null | undefined, scope: Scope) {
-    const [targets, unknown] = await scopeTargets(itemKeys, scope);
-    if (unknown.length && !targets?.length) return { kind: "unknown" as const, unknown };
+  /** Indexed sources Zotero no longer shows: PDFs (or their papers) in the trash, or deleted. */
+  async function hiddenSources(revisions: Map<string, string>): Promise<Set<string>> {
+    const hidden = new Set<string>();
+    for (const sourceId of revisions.keys()) {
+      if (!(await guard.check(LIBRARY, [], sourceId.replace(/^zotero:/, ""))).ok) hidden.add(sourceId);
+    }
+    return hidden;
+  }
+
+  /**
+   * What a search in this run's chat covers: the given items, else the scope's papers or collection
+   * (with the papers allowed in this chat), or the whole library (sources null). A key the model
+   * passes that is unknown, in the trash or outside the scope is left out and reported.
+   */
+  async function indexedScope(itemKeys: string[] | null | undefined, runtime: unknown) {
+    const scope = scopeOf(runtime as never);
+    const allowed = await allowedOf(runtime);
+    const kind = scopeKind(scope);
+    const unknown: string[] = [];
+    const outside: string[] = [];
+    let targets: PdfTarget[] | null;
+    if (itemKeys?.length) {
+      const ok: string[] = [];
+      for (const key of itemKeys) {
+        const access = await guard.check(scope, allowed, key);
+        if (access.ok) ok.push(key);
+        else (access.reason === "outside" ? outside : unknown).push(key);
+      }
+      targets = ok.length ? await selectTargets(library, null, ok) : [];
+    } else if (kind === "library") {
+      targets = null;
+    } else {
+      targets = kind === "items" ? await selectTargets(library, null, scope.item_keys) : await selectTargets(library, scope.collection_key);
+      if (allowed.length) targets.push(...(await selectTargets(library, null, allowed)));
+      targets = targets.filter((t, i, all) => !t.item.deleted && all.findIndex((u) => u.attachmentKey === t.attachmentKey) === i);
+    }
+    if (!targets?.length && (unknown.length || outside.length)) return { kind: "refused" as const, unknown, outside };
     const revisions = await storedRevisions(store);
-    if (targets === null) return { kind: "ok" as const, sources: null, notIndexed: [] as string[], unknown };
+    if (targets === null) {
+      const hidden = await hiddenSources(revisions);
+      const sources = hidden.size ? [...revisions.keys()].filter((s) => !hidden.has(s)) : null;
+      return { kind: "ok" as const, sources, notIndexed: [] as string[], unknown, outside };
+    }
     const sources = targets.filter((t) => revisions.has(targetSourceId(t))).map(targetSourceId);
     const notIndexed = targets.filter((t) => !revisions.has(targetSourceId(t))).map((t) => `${label(t.item)}: ${titleOf(t.item) ?? ""}`);
     if (!sources.length) return { kind: "none" as const, notIndexed };
-    return { kind: "ok" as const, sources, notIndexed, unknown };
+    return { kind: "ok" as const, sources, notIndexed, unknown, outside };
+  }
+
+  /** The tool answer for a refused or empty scope, or null to go on searching. */
+  function emptyAnswer(found: Awaited<ReturnType<typeof indexedScope>>, key: "passages" | "papers") {
+    if (found.kind === "refused") {
+      return { [key]: [], unknown_keys: found.unknown, outside_scope: found.outside, note: found.outside.length ? OUTSIDE : NONE_KNOWN };
+    }
+    if (found.kind === "none") return { [key]: [], not_indexed: found.notIndexed.slice(0, 20), note: NONE_INDEXED };
+    return null;
   }
 
   /** A search hit as the agent sees it, with its ready-made cite link. */
@@ -214,7 +318,7 @@ export function makeTools({ library, store, files }: ToolDeps) {
     const extra = (hit.extra ?? {}) as { pages?: number[]; year?: number | null; heading_path?: string[] };
     const pages = extra.pages ?? [];
     return {
-      cite: cite(label_from(source.authors, extra.year ?? null), hit.source_id.replace(/^zotero:/, ""), pages[0] ?? null, hit.chunk_index),
+      cite: cite(label_from(source.authors, extra.year ?? null), hit.source_id.replace(/^zotero:/, ""), pages[0] ?? null, hit.chunk_index, hit.source_revision),
       title: source.title,
       item_key: (hit.source_uri ?? "").split("/").at(-1) || null,
       section: (extra.heading_path ?? []).join(" > ") || null,
@@ -226,15 +330,17 @@ export function makeTools({ library, store, files }: ToolDeps) {
   const libraryRetrieve = tool(
     async ({ query, item_keys, top_n }, runtime) => {
       const scope = scopeOf(runtime);
-      const found = await indexedScope(item_keys, scope);
-      if (found.kind === "unknown") return { passages: [], unknown_keys: found.unknown, note: NONE_KNOWN };
-      if (found.kind === "none") return { passages: [], not_indexed: found.notIndexed.slice(0, 20), note: NONE_INDEXED };
+      const found = await indexedScope(item_keys, runtime);
+      const empty = emptyAnswer(found, "passages");
+      if (empty || found.kind !== "ok") return empty;
       const result = await store.search(query, { sources: found.sources, categories: ["paper", "book"], rerank: true, n: Math.max(1, Math.min(top_n, 15)) }, runtime?.signal);
       return {
         scope: item_keys?.length ? "the given items" : scope.description,
         passages: result.hits.map((hit) => passageOf(result, hit)),
         not_indexed: found.notIndexed.slice(0, 20),
         unknown_keys: found.unknown,
+        outside_scope: found.outside,
+        ...(found.outside.length ? { note: OUTSIDE } : {}),
         rerank_error: result.rerank_error,
       };
     },
@@ -243,8 +349,8 @@ export function makeTools({ library, store, files }: ToolDeps) {
       description:
         "Search the text of the indexed PDFs for passages that answer a question.\n\n" +
         "Searches the conversation's scope (its paper, its collection or the whole library), or only item_keys when " +
-        "given. Each passage carries a `cite` link: copy it exactly after any sentence it supports. Also lists papers " +
-        "in scope that are not indexed yet.",
+        "given (they must be in scope). Each passage carries a `cite` link: copy it exactly after any sentence it " +
+        "supports. Also lists papers in scope that are not indexed yet.",
       schema: z.object({
         query: z.string(),
         item_keys: z.array(z.string()).nullable().optional(),
@@ -256,9 +362,9 @@ export function makeTools({ library, store, files }: ToolDeps) {
   const librarySurvey = tool(
     async ({ query, item_keys, top_n }, runtime) => {
       const scope = scopeOf(runtime);
-      const found = await indexedScope(item_keys, scope);
-      if (found.kind === "unknown") return { papers: [], unknown_keys: found.unknown, note: NONE_KNOWN };
-      if (found.kind === "none") return { papers: [], not_indexed: found.notIndexed.slice(0, 20), note: NONE_INDEXED };
+      const found = await indexedScope(item_keys, runtime);
+      const empty = emptyAnswer(found, "papers");
+      if (empty || found.kind !== "ok") return empty;
       // The same two-stage vector search, with many more candidates and no reranking of passages...
       const result = await store.search(query, { sources: found.sources, categories: ["paper", "book"], k: SURVEY_CANDIDATES, n: SURVEY_CANDIDATES, rerank: false }, runtime?.signal);
       // ...grouped by paper: each paper's closest passage, and how many of its passages are among the candidates.
@@ -290,8 +396,9 @@ export function makeTools({ library, store, files }: ToolDeps) {
         }),
         not_indexed: found.notIndexed.slice(0, 20),
         unknown_keys: found.unknown,
+        outside_scope: found.outside,
         rerank_error: rerankError,
-        note: "Read the papers you need with library_retrieve (pass their item_keys) or paper_read.",
+        note: found.outside.length ? OUTSIDE : "Read the papers you need with library_retrieve (pass their item_keys) or paper_read.",
       };
     },
     {
@@ -310,7 +417,9 @@ export function makeTools({ library, store, files }: ToolDeps) {
   );
 
   const paperRead = tool(
-    async ({ item_key, mode, pages }) => {
+    async ({ item_key, mode, pages }, runtime) => {
+      const refused = await refusal(runtime, item_key);
+      if (refused) return refused;
       const item = await tryItem(library, item_key);
       if (!item) return unknownItem(item_key);
       const revisions = await storedRevisions(store);
@@ -338,7 +447,7 @@ export function makeTools({ library, store, files }: ToolDeps) {
     {
       name: "paper_read",
       description:
-        "Read an indexed paper: its outline (headings with pages), or the text of chosen pages.\n\n" +
+        "Read an indexed paper in this chat's scope: its outline (headings with pages), or the text of chosen pages.\n\n" +
         "Use it to look around a passage that library_retrieve found. At most five pages per call; each page comes " +
         "with its own `cite` link.",
       schema: z.object({

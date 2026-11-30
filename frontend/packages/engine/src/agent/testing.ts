@@ -9,8 +9,10 @@ import type { DocumentFiles } from "../indexing/documents.ts";
 import { ItemNotFoundError, type Library, type PdfTarget } from "../library/library.ts";
 import type { ItemData } from "../library/metadata.ts";
 
-export const INDEXED: ItemData = { key: "ITEM0001", itemType: "journalArticle", title: "Indexed paper", date: "2020", creators: [{ lastName: "Smith", firstName: "Jane" }] };
-export const NOT_INDEXED: ItemData = { key: "ITEM0002", itemType: "journalArticle", title: "Waiting paper", date: "2021", creators: [{ lastName: "Jones", firstName: "Ann" }] };
+export const INDEXED: ItemData = { key: "ITEM0001", itemType: "journalArticle", title: "Indexed paper", date: "2020", creators: [{ lastName: "Smith", firstName: "Jane" }], collections: ["COLL0001"] };
+export const NOT_INDEXED: ItemData = { key: "ITEM0002", itemType: "journalArticle", title: "Waiting paper", date: "2021", creators: [{ lastName: "Jones", firstName: "Ann" }], collections: ["COLL0001"] };
+/** A paper in Zotero's trash: no tool may read it. */
+export const TRASHED: ItemData = { key: "TRASH001", itemType: "journalArticle", title: "Trashed paper", date: "2019", creators: [{ lastName: "Lee", firstName: "Kim" }], collections: [], deleted: true };
 
 export class FakeLibrary implements Library {
   async collections() {
@@ -22,7 +24,7 @@ export class FakeLibrary implements Library {
   async item(key: string): Promise<ItemData> {
     // A PDF's own key gives the attachment, as Zotero does.
     if (key === "ATT00001" || key === "ATT00002") return { key, itemType: "attachment", contentType: "application/pdf", parentItem: key === "ATT00001" ? "ITEM0001" : "ITEM0002" };
-    const item = { ITEM0001: INDEXED, ITEM0002: NOT_INDEXED }[key];
+    const item = { ITEM0001: INDEXED, ITEM0002: NOT_INDEXED, TRASH001: TRASHED }[key];
     if (!item) throw new ItemNotFoundError(key);
     return item;
   }
