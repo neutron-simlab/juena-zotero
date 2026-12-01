@@ -3,6 +3,11 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
+## Unreleased
+
+- Chat messages can be selected with the mouse and copied; Zotero turns text selection off for its
+  windows, and the chat inherited that.
+
 ## 0.1.2 (2026-11-30)
 
 **Security**

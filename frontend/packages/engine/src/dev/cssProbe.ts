@@ -157,7 +157,52 @@ export const css: Probe = async (env, params) => {
         const text = range.getBoundingClientRect();
         const above = text.top - box.top - parseFloat(style.borderTopWidth);
         const below = box.bottom - parseFloat(style.borderBottomWidth) - text.bottom;
-        summary[s][name] = `h ${box.height.toFixed(1)} · max ${style.maxHeight} · margin ${style.margin} · text ${above.toFixed(1)}/${below.toFixed(1)} · ${found.length}×`;
+        // Text selection: `user-select: auto` takes its value from the parent (Zotero's windows set
+        // `none` on their root), so name the nearest ancestor that sets one.
+        let setter: Element | null = el;
+        while (setter && win.getComputedStyle(setter).userSelect === "auto") setter = setter.parentElement;
+        const setBy = setter ? `${win.getComputedStyle(setter).userSelect} from ${setter.localName}${setter.id ? `#${setter.id}` : ""}${setter.classList.length ? `.${[...setter.classList].join(".")}` : ""}` : "auto everywhere";
+        let select = `select ${style.userSelect} (${setBy})`;
+        // drag=1: what a real mouse drag across the element's first line of text selects (the
+        // element is scrolled into view for it, and its scroller put back after).
+        if (params.drag) {
+          // The first of these on screen: scrolled into view, its first line's middle is inside it.
+          let target: HTMLElement | null = null;
+          let line: DOMRect | null = null;
+          let scroller: HTMLElement | null = null;
+          let before = 0;
+          for (const candidate of found) {
+            if (!candidate.checkVisibility()) continue;
+            scroller = candidate.closest(".thread") as HTMLElement | null;
+            before = scroller?.scrollTop ?? 0;
+            candidate.scrollIntoView({ block: "center" });
+            await sleep(100);
+            const r = win.document.createRange();
+            r.selectNodeContents(candidate);
+            const first = r.getClientRects()[0];
+            const hit = first && win.document.elementFromPoint(first.left + first.width / 2, first.top + first.height / 2);
+            if (first && hit && candidate.contains(hit)) {
+              target = candidate;
+              line = first;
+              break;
+            }
+            if (scroller) scroller.scrollTop = before;
+          }
+          select += target ? ` · drag over #${found.indexOf(target) + 1}` : " · none under the mouse";
+          if (line) {
+            const y = line.top + line.height / 2;
+            const utils = win.windowUtils;
+            utils.sendMouseEvent("mousedown", line.left + 1, y, 0, 1, 0);
+            for (let x = line.left + 10; x < line.right - 1; x += 20) utils.sendMouseEvent("mousemove", x, y, 0, 1, 0);
+            utils.sendMouseEvent("mousemove", line.right - 1, y, 0, 1, 0);
+            utils.sendMouseEvent("mouseup", line.right - 1, y, 0, 1, 0);
+            const dragged = win.getSelection().toString();
+            win.getSelection().removeAllRanges();
+            select += `, drag selects ${JSON.stringify(dragged.slice(0, 40))} (${dragged.length} chars)`;
+          }
+          if (scroller) scroller.scrollTop = before;
+        }
+        summary[s][name] = `h ${box.height.toFixed(1)} · max ${style.maxHeight} · margin ${style.margin} · text ${above.toFixed(1)}/${below.toFixed(1)} · ${found.length}× · ${select}`;
       }
     }
     out.summary = summary;

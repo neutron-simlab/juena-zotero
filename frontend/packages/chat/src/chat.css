@@ -112,6 +112,9 @@
 }
 
 .jz-chat .thread-inner {
+  /* Zotero's windows turn text selection off for their whole interface, and the chat inherits it:
+     the conversation can be selected and copied like any text. */
+  user-select: text;
   display: flex;
   flex-direction: column;
   gap: 22px;
