@@ -113,8 +113,13 @@ export interface Progress {
 
 const textOf = (content: unknown) => (typeof content === "string" ? content : JSON.stringify(content ?? ""));
 
-/** Read the answer in progress: everything since the user's last message. */
-export function progress(messages: BaseMessage[]): Progress {
+/**
+ * Read the answer in progress at this level: everything since the user's last message. A research
+ * checkpoint is the `ask_user` call made once a round's calls are spent (the model may word it any
+ * way); only its answer starts a new round. Any other question, such as "Which temperature?", keeps
+ * the calls made so far.
+ */
+export function progress(messages: BaseMessage[], level: Level): Progress {
   let start = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     if (HumanMessage.isInstance(messages[i])) {
@@ -122,25 +127,22 @@ export function progress(messages: BaseMessage[]): Progress {
       break;
     }
   }
-  let calls: string[] = [];
-  // ask_user calls that were research checkpoints, not clarifications.
+  const now: Progress = { calls: [], rounds_done: 0, answer_now: false };
   const checkpoints = new Set<string>();
-  let roundsDone = 0;
-  let answerNow = false;
   for (const message of messages.slice(start)) {
     if (ToolMessage.isInstance(message) && message.name === ASK_USER) {
-      // Any answer from the user starts a fresh round; only checkpoints count towards the limit.
-      if (checkpoints.has(message.tool_call_id)) roundsDone++;
-      calls = [];
-      answerNow = textOf(message.content).trim().toLowerCase().startsWith(ANSWER_NOW.toLowerCase());
+      if (!checkpoints.has(message.tool_call_id)) continue;
+      now.rounds_done++;
+      now.calls = [];
+      now.answer_now = textOf(message.content).trim().toLowerCase().startsWith(ANSWER_NOW.toLowerCase());
     } else if (AIMessage.isInstance(message)) {
       for (const call of message.tool_calls ?? []) {
-        if (call.name !== ASK_USER) calls.push(call.id!);
-        else if (String(call.args?.question ?? "").trim().startsWith(CHECKPOINT_QUESTION)) checkpoints.add(call.id!);
+        if (call.name !== ASK_USER) now.calls.push(call.id!);
+        else if (stage(level, now) === "checkpoint") checkpoints.add(call.id!);
       }
     }
   }
-  return { calls, rounds_done: roundsDone, answer_now: answerNow };
+  return now;
 }
 
 /** An AI message without tool-call markup written as text, and saying so when it was cut off. */
@@ -191,7 +193,7 @@ export function thinkingLevelMiddleware({ webAvailable, levels = LEVELS }: { web
       const webOk = webAvailable() && Boolean(context.web) && level.id !== "quick";
       let tools = request.tools.filter((t) => webOk || !WEB_TOOLS.has(nameOf(t) ?? ""));
       let systemPrompt = request.systemPrompt ?? "";
-      const now = progress(request.messages);
+      const now = progress(request.messages, level);
       const at = stage(level, now);
       if (at === "checkpoint") {
         systemPrompt += checkpointNote(level, now.rounds_done + 1);
@@ -207,7 +209,7 @@ export function thinkingLevelMiddleware({ webAvailable, levels = LEVELS }: { web
       const call = request.toolCall;
       if (call.name === ASK_USER) return handler(request);
       const level = levelFor(contextOf(request.runtime).level);
-      const now = progress((request.state as { messages: BaseMessage[] }).messages);
+      const now = progress((request.state as { messages: BaseMessage[] }).messages, level);
       const index = now.calls.indexOf(call.id!);
       if (index < 0) return handler(request);
       const at = stage(level, { ...now, calls: now.calls.slice(0, index) });

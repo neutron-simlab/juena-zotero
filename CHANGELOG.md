@@ -3,6 +3,21 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
+## 0.1.3 (unreleased)
+
+- Chat messages can be selected with the mouse and copied; Zotero turns text selection off for its
+  windows, and the chat inherited that.
+- **A paused question keeps its message's options.** Answering a question the assistant asked (a
+  Deep checkpoint or a clarification) continues with the scope, thinking level, model and web search
+  of the message that asked it, after Zotero restarts too, whatever the message box shows now.
+- **Answering a clarification no longer resets the search budget** of Quick and Balanced.
+- **Deep counts its rounds however the model words its checkpoint question,** so it answers after
+  the fourth round instead of offering more.
+- **A reply that fails,** for example without a Blablador key, leaves the question's buttons working,
+  so it can be answered again.
+- **Images are removed from disk** when taken off the message box before sending, and when a chat is
+  deleted whose message failed before it was saved.
+
 ## 0.1.2 (2026-11-30)
 
 **Security**

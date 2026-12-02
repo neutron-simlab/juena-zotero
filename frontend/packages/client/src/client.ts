@@ -65,6 +65,8 @@ export interface Client {
   listThreads(context: ThreadContext): Promise<ThreadRow[]>;
   getOptions(): Promise<ChatOptions>;
   uploadImage(image: Blob, filename: string): Promise<UploadResult>;
+  /** Remove an uploaded image taken off the message box unsent (one a chat has sent stays). */
+  discardUpload(id: string): Promise<void>;
   /** Where an uploaded image can be shown from (a data URL; "" until its chat has been loaded). */
   uploadUrl(id: string): string;
   /** Start indexing: "started", or "busy" when a job runs (papers asked for by key join it instead). */

@@ -6,7 +6,7 @@
 import type { Chats } from "@juena-zotero/core";
 import type { Db } from "@juena-zotero/sqlite";
 import { MAX_IMAGES_PER_MESSAGE, UPLOAD_ID } from "../agent/attachments.ts";
-import type { ZoteroContext } from "../agent/runContext.ts";
+import { type ZoteroContext, zoteroContext } from "../agent/runContext.ts";
 import { LIBRARY, MAX_SCOPE_ITEMS, type Scope, buildScope } from "../agent/scope.ts";
 import type { ScopeApprovals } from "../agent/scopeGuard.ts";
 import { AGENT_ID } from "../agent/factory.ts";
@@ -25,6 +25,11 @@ export const THREADS_SCHEMA = [
   // Which chat sent which uploaded image, so deleting a chat removes the images only it used.
   `CREATE TABLE IF NOT EXISTS thread_uploads (
     thread_id TEXT NOT NULL, upload_id TEXT NOT NULL, PRIMARY KEY (thread_id, upload_id)
+  )`,
+  // What the chat's latest message ran with (model, level, web, scope), so a question it paused on
+  // resumes with the same options, after a restart too.
+  `CREATE TABLE IF NOT EXISTS thread_runs (
+    thread_id TEXT PRIMARY KEY, context TEXT NOT NULL
   )`,
 ];
 
@@ -140,6 +145,22 @@ export class Threads implements ScopeApprovals {
     return context;
   }
 
+  /** Keep what a message runs with (its images aside): a question it pauses on resumes with the same. */
+  async keepRun(threadId: string, context: ZoteroContext): Promise<void> {
+    const kept: ZoteroContext = { model: context.model, level: context.level, web: context.web, scope: context.scope };
+    await this.setup();
+    await this.db.run("INSERT OR REPLACE INTO thread_runs (thread_id, context) VALUES (?, ?)", [threadId, JSON.stringify(kept)]);
+  }
+
+  /** What the chat's latest message ran with, or null when nothing was kept (a run from before 0.1.3). */
+  async keptRun(threadId: string): Promise<ZoteroContext | null> {
+    await this.setup();
+    const [row] = await this.db.run("SELECT context FROM thread_runs WHERE thread_id = ?", [threadId]);
+    if (!row) return null;
+    const parsed = zoteroContext.safeParse(JSON.parse(String(row.get("context"))));
+    return parsed.success ? parsed.data : null;
+  }
+
   /**
    * One paper's chats, or the library chats, newest first. Chats never placed count as library chats.
    * The list is chosen in SQL before the limit, so newer chats elsewhere never push one out.
@@ -170,6 +191,12 @@ export class Threads implements ScopeApprovals {
     for (const id of uploadIds) await this.db.run("INSERT OR IGNORE INTO thread_uploads (thread_id, upload_id) VALUES (?, ?)", [threadId, id]);
   }
 
+  /** Images sent in this chat, with a message that failed before it was saved too. */
+  async uploadsOf(threadId: string): Promise<string[]> {
+    await this.setup();
+    return (await this.db.run("SELECT upload_id FROM thread_uploads WHERE thread_id = ?", [threadId])).map((r) => String(r.get("upload_id")));
+  }
+
   /** Of these images, the ones some chat still uses. */
   async uploadsInUse(uploadIds: string[]): Promise<Set<string>> {
     await this.setup();
@@ -198,5 +225,6 @@ export class Threads implements ScopeApprovals {
     await this.db.run("DELETE FROM thread_contexts WHERE thread_id = ?", [threadId]);
     await this.db.run("DELETE FROM thread_approvals WHERE thread_id = ?", [threadId]);
     await this.db.run("DELETE FROM thread_uploads WHERE thread_id = ?", [threadId]);
+    await this.db.run("DELETE FROM thread_runs WHERE thread_id = ?", [threadId]);
   }
 }

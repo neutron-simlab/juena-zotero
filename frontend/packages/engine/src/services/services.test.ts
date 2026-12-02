@@ -249,6 +249,54 @@ test("chats: one run at a time, a pending question survives and is answered, sta
   assert.ok(BUSY);
 });
 
+test("a paused question resumes with its own message's model, level, web and scope, after a restart too", async () => {
+  const { db, saver, chats, threads } = threadsWithChats();
+  const model = new ScriptedModel((messages) =>
+    HumanMessage.isInstance(messages.at(-1))
+      ? new AIMessage({ content: "", tool_calls: [{ name: "ask_user", args: { question: "Which sample?", options: ["A", "B"] }, id: "a1" }] })
+      : new AIMessage("Done."),
+  );
+  const agent: any = createAgent({ model, tools: [askUserTool("zotero")], checkpointer: saver } as never);
+  const runs: unknown[] = []; // the context of each run
+  const recording: any = { stream: (input: unknown, options: any) => (runs.push(options.context), agent.stream(input, options)), getState: (c: unknown) => agent.getState(c) };
+  const deps = { chats, saver, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => recording, hasKey: async () => true };
+
+  await threads.setTurn("t5", { item_keys: ["ITEM0001"], level: "deep", web: true, context: { kind: "paper", item_key: "ITEM0001" } });
+  const events: any[] = [];
+  await new ChatService({ ...deps, threads }).stream({ message: "Compare the samples", thread_id: "t5", model: "alias-huge" }, (e) => events.push(e), new AbortController().signal);
+  const asked = events.find((e) => e.type === "clarification_required");
+
+  // Zotero restarted, and the composer now shows the library, Balanced, no web and another model.
+  const restarted = new Threads(db, new FakeLibrary(), chats);
+  await restarted.setTurn("t5", { level: "balanced", web: false, context: { kind: "library" } });
+  await new ChatService({ ...deps, threads: restarted })
+    .resume({ thread_id: "t5", interrupt_id: asked.interrupt_id, kind: "clarification", answer: "B", model: "alias-fast" }, () => {}, new AbortController().signal);
+  assert.equal(runs.length, 2);
+  assert.deepEqual(runs[1], runs[0]);
+  assert.deepEqual([(runs[0] as any).model, (runs[0] as any).level, (runs[0] as any).web, (runs[0] as any).scope.item_keys], ["alias-huge", "deep", true, ["ITEM0001"]]);
+});
+
+test("deleting a chat removes a failed message's images; an image taken off the message box goes unless a chat sent it", async () => {
+  const { saver, chats, threads } = threadsWithChats();
+  const files = new Map<string, Uint8Array>();
+  const uploads = new UploadStore({ read: async (id) => files.get(id) ?? null, write: async (id, b) => void files.set(id, b), remove: async (id) => void files.delete(id) }, async () => true);
+  const agent: any = createAgent({ model: new ScriptedModel(() => new AIMessage("ok")), tools: [], checkpointer: saver } as never);
+  // No key: the run fails before its message is saved.
+  const service = new ChatService({ chats, saver, threads, uploads, work: new Work(), agent: () => agent, hasKey: async () => false });
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  const sent = (await uploads.save(png, "image/png")).id;
+  const draft = (await uploads.save(png, "image/png")).id;
+  await threads.setTurn("t6", { image_ids: [sent] });
+  await service.stream({ message: "What does this figure show?", thread_id: "t6" }, () => {}, new AbortController().signal);
+
+  await service.discardUpload(sent);
+  assert.ok(files.has(sent), "an image a chat sent stays");
+  await service.discardUpload(draft);
+  assert.ok(!files.has(draft));
+  await service.deleteChat("t6");
+  assert.ok(!files.has(sent));
+});
+
 test("a stopped answer rejects with an AbortError; failures the user can act on are named", async () => {
   const { saver, chats, threads } = threadsWithChats();
   const slow = new ScriptedModel(() => new AIMessage("late"));

@@ -275,6 +275,10 @@ export function ChatView(props: ChatViewProps) {
         try {
           const prepared = await prepareImage(file, input.current?.ownerDocument ?? document);
           const uploaded = await client.uploadImage(prepared, item.name);
+          if (!imagesRef.current.some((i) => i.localId === item.localId)) {
+            void client.discardUpload(uploaded.id).catch(() => undefined); // removed while it uploaded
+            return;
+          }
           setImages((list) => list.map((i) => (i.localId === item.localId ? { ...i, status: "ready", uploadId: uploaded.id } : i)));
         } catch (e) {
           setImages((list) =>
@@ -293,11 +297,13 @@ export function ChatView(props: ChatViewProps) {
   }, [chat.threadId]);
 
   const removeImage = (localId: string) => {
-    setImages((list) => {
-      const gone = list.find((i) => i.localId === localId);
-      if (gone) URL.revokeObjectURL(gone.preview);
-      return list.filter((i) => i.localId !== localId);
-    });
+    const gone = images.find((i) => i.localId === localId);
+    if (gone) {
+      URL.revokeObjectURL(gone.preview);
+      // Already uploaded: off the disk too (one still uploading goes when its upload ends).
+      if (gone.uploadId) void client.discardUpload(gone.uploadId).catch(() => undefined);
+    }
+    setImages((list) => list.filter((i) => i.localId !== localId));
   };
 
   // ------------------------------------------------------------ @ papers and / commands

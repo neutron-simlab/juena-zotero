@@ -118,6 +118,7 @@ export function engineClient(win: Window): Client {
     listThreads: (context) => call("listThreads", context),
     getOptions: () => call("getOptions"),
     uploadImage: async (image) => call("uploadImage", base64(new Uint8Array(await image.arrayBuffer())), image.type),
+    discardUpload: (id) => call("discardUpload", id),
     uploadUrl: (id) => {
       try {
         return Zotero.JuenaZotero?.engine?.api().uploadUrl(id) ?? "";

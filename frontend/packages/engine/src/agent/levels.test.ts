@@ -118,17 +118,69 @@ test("Deep research pauses at each round and resumes with the user's choice", as
   assert.deepEqual(answers, ["Continue researching", "Answer now"]);
 });
 
-test("progress counts this round's calls and the user's checkpoint answers", () => {
+test("progress: only a research checkpoint starts a new round, however it is worded", () => {
+  const deep: Level = { ...LEVELS.deep!, tool_budget: 2, rounds: 3 };
   const ask = (id: string, question: string) => call(id, "ask_user", { question });
+  const reply = (id: string, content: string) => new ToolMessage({ content, tool_call_id: id, name: "ask_user" });
   const messages: BaseMessage[] = [
     new HumanMessage("q"),
-    ask("w", "Which collection do you mean?"), new ToolMessage({ content: "NLP", tool_call_id: "w", name: "ask_user" }),
-    call("a"), call("b"),
-    ask("k", "How should I continue?"), new ToolMessage({ content: "Focus on methods", tool_call_id: "k", name: "ask_user" }),
+    call("a"), ask("w", "Which collection do you mean?"), reply("w", "NLP"),
+    call("b"),
+    ask("k", "Would you like me to continue?"), reply("k", "Focus on methods"),
     call("c"),
   ];
-  // The clarification starts a fresh round but is not a research round; the checkpoint is.
-  assert.deepEqual(progress(messages), { calls: ["c"], rounds_done: 1, answer_now: false });
-  const done = progress([...messages, ask("k2", "How should I continue?"), new ToolMessage({ content: "Answer now", tool_call_id: "k2", name: "ask_user" })]);
+  // The clarification keeps the round's calls; the question asked once the round was spent is its checkpoint.
+  assert.deepEqual(progress(messages, deep), { calls: ["c"], rounds_done: 1, answer_now: false });
+  const done = progress([...messages, call("d"), ask("k2", "Shall I go on?"), reply("k2", "Answer now")], deep);
   assert.deepEqual(done, { calls: [], rounds_done: 2, answer_now: true });
+});
+
+test("a clarification does not give Quick a fresh budget", async () => {
+  const ran: string[] = [];
+  const model: ScriptedModel = new ScriptedModel((messages): AIMessage => {
+    const n: number = model.seen.length;
+    const last = messages.at(-1);
+    if (ToolMessage.isInstance(last) && last.content === BUDGET_REFUSAL) return new AIMessage("Final answer.");
+    if (n === 2) return new AIMessage({ content: "", tool_calls: [{ name: "ask_user", id: "ask", args: { question: "Which temperature?", options: ["100 K", "300 K"] } }] });
+    return call(`c${n}`, "library_retrieve", { query: `q${n}` });
+  });
+  const agent: any = createAgent({
+    model, tools: [searchTool(ran), askUserTool("zotero")],
+    middleware: [thinkingLevelMiddleware({ webAvailable: () => false })], checkpointer: new MemorySaver(),
+  } as never);
+  const config = { configurable: { thread_id: "quick" }, context: { level: "quick" } };
+  const paused = await agent.invoke({ messages: [new HumanMessage("what changes with temperature?")] }, config);
+  assert.ok(paused.__interrupt__?.length);
+  const result = await agent.invoke(new Command({ resume: "300 K" }), config);
+  assert.equal(ran.length, 4); // Quick's 4 calls in all, the one before the question included
+  assert.equal(result.messages.at(-1).content, "Final answer.");
+});
+
+test("Deep counts its rounds however the model words the checkpoint", async () => {
+  const levels: Record<string, Level> = { ...LEVELS, deep: { ...LEVELS.deep!, tool_budget: 2, rounds: 3, strategy: "Research." } };
+  const ran: string[] = [];
+  const rounds: string[] = [];
+  const model: ScriptedModel = new ScriptedModel((_messages, system): AIMessage => {
+    const n: number = model.seen.length;
+    if (system.includes("budget is used up")) return new AIMessage("Final answer after three rounds.");
+    const round = system.match(/Research round (\d+)/)?.[1];
+    if (round) {
+      rounds.push(round);
+      return new AIMessage({
+        content: "Progress so far.",
+        tool_calls: [{ name: "ask_user", id: `ask${n}`, args: { question: "Would you like me to continue?", options: ["Continue researching", "Answer now"] } }],
+      });
+    }
+    return call(`c${n}`, "library_retrieve", { query: `q${n}` });
+  });
+  const agent: any = createAgent({
+    model, tools: [searchTool(ran), askUserTool("zotero")],
+    middleware: [thinkingLevelMiddleware({ webAvailable: () => false, levels })], checkpointer: new MemorySaver(),
+  } as never);
+  const config = { configurable: { thread_id: "deep-wording" }, context: { level: "deep" } };
+  let result = await agent.invoke({ messages: [new HumanMessage("compare everything")] }, config);
+  for (let i = 0; i < 5 && result.__interrupt__?.length; i++) result = await agent.invoke(new Command({ resume: "Continue researching" }), config);
+  assert.deepEqual(rounds, ["1", "2"]); // two checkpoints, then the third round is the last
+  assert.equal(ran.length, 6);
+  assert.equal(result.messages.at(-1).content, "Final answer after three rounds.");
 });
