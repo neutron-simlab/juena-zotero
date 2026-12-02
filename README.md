@@ -43,13 +43,16 @@ It never changes your library on its own. Only two things write, and only when y
 6. **Click a citation** in the answer, such as `(Smith 2020, p. 4)`. The PDF opens at that page with
    the passage highlighted: that is where the answer came from.
 
-To index more, use **Index with JüNA** on a collection, or the Indexing tab of the JüNA window.
+To index more, right-click a collection and choose **Index with JüNA**, or use the Indexing tab of
+the JüNA window.
 
 ## Using JüNA
 
 ### In Zotero
 
-- **Panel:** the JüNA section in the item pane, beside the PDF in a reader tab. Its header has:
+- **Panel:** the JüNA section in the item pane, beside the PDF in a reader tab. In the library it
+  appears when one item is selected; with a collection selected and no item, Zotero shows only its
+  item count there, so right-click the collection instead. Its header has:
   - a **Paper / Library** switch;
   - **↗** to open the window;
   - **⚙** to open settings;
@@ -60,7 +63,8 @@ To index more, use **Index with JüNA** on a collection, or the Indexing tab of 
   - **Library chat** shows collections and past chats on the left.
   - **Indexing** shows the live job, per-collection counts, the skipped list with **Index anyway**,
     and errors.
-- **Collection menu:** **Chat with this collection**, **Index with JüNA**.
+- **Right-click a collection:** **Chat with this collection** opens the JüNA window on that
+  collection; **Index with JüNA** indexes its PDFs.
 - **Item list column "JüNA":** ● indexed, ○ not yet, ⏭ too long. Turn it on like any other column.
 - **Selected text in a PDF:** the popup offers **Ask JüNA**, **Explain**, **Define** and
   **Translate**. The translation language is set in settings.
@@ -165,7 +169,7 @@ Nothing else is sent anywhere.
 - **Scanned PDFs** without a text layer have no text to index, and PDFs that are not on this
   computer are reported as failed.
 - **Collections** mean their own top-level items, not their subcollections. With several
-  collections selected in Zotero, library chat covers the whole library, and the collection menu's
+  collections selected in Zotero, library chat covers the whole library, and the right-click menu's
   JüNA items are hidden.
 - **One index job at a time;** closing Zotero stops it, and starting it again skips what is done.
 

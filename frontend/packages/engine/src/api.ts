@@ -50,6 +50,7 @@ const HANDLERS: Record<string, Handler> = {
   listThreads: (s, context) => s.threads.list(context),
   getOptions: (s) => s.options.options(),
   uploadImage: (s, base64, mediaType) => s.uploads.save(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)), mediaType),
+  discardUpload: (s, id) => s.chat.discardUpload(id),
   startIndex: async (s, target) => {
     try {
       await s.index.start(indexRequest(target));

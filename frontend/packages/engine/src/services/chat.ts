@@ -121,13 +121,21 @@ export class ChatService {
     if (this.busy.has(threadId)) throw conflict("Thread has an active operation");
     this.busy.add(threadId);
     try {
-      const images = await this.chatUploads(threadId);
+      // The images its saved messages show, and any sent with a message that failed before it was saved.
+      const images = [...new Set([...(await this.chatUploads(threadId)), ...(await this.deps.threads.uploadsOf(threadId))])];
       await this.wrap(this.deps.chats.delete(threadId));
       const inUse = await this.deps.threads.uploadsInUse(images);
       await this.deps.uploads.remove(images.filter((id) => !inUse.has(id)));
     } finally {
       this.busy.delete(threadId);
     }
+  }
+
+  /** Remove an image taken off the message box before it was sent; one a chat has sent stays. */
+  async discardUpload(uploadId: string): Promise<void> {
+    if (typeof uploadId !== "string") throw invalid("an upload id is required");
+    if ((await this.deps.threads.uploadsInUse([uploadId])).has(uploadId)) return;
+    await this.deps.uploads.remove([uploadId]);
   }
 
   /** A question the agent is still waiting on in this chat (e.g. after reopening it), or null. */
@@ -147,6 +155,7 @@ export class ChatService {
       await this.wrap(this.deps.chats.beginTurn(body.thread_id, AGENT_ID));
       const context = this.deps.threads.contextFor(body.thread_id, body.model || this.deps.defaultModel?.(), { images: true });
       await this.deps.threads.recordUploads(body.thread_id, context.image_ids ?? []);
+      await this.deps.threads.keepRun(body.thread_id, context);
       const message = new HumanMessage({ content: body.message, additional_kwargs: { [DISPLAY_TEXT_KEY]: body.message } });
       await this.run(body.thread_id, { messages: [message] }, context, onEvent, signal, [], "Internal server error");
     } finally {
@@ -168,7 +177,11 @@ export class ChatService {
       if (item.value?.kind !== "clarification") return refuse("This interrupt is not a pending clarification");
       const answer = String(body.answer ?? "").trim();
       if (!answer) return refuse("An answer must not be empty");
-      const context = this.deps.threads.contextFor(body.thread_id, body.model || this.deps.defaultModel?.(), { images: false });
+      // The paused message's own model, level, web and scope, whatever the composer shows now. (Only
+      // a run from before 0.1.3 has none kept: it takes the options sent with the answer.)
+      const context =
+        (await this.deps.threads.keptRun(body.thread_id)) ??
+        this.deps.threads.contextFor(body.thread_id, body.model || this.deps.defaultModel?.(), { images: false });
       await this.run(body.thread_id, new Command({ resume: { [body.interrupt_id]: answer } }), context, onEvent, signal, [body.interrupt_id], "Unable to resume this turn", false);
     } finally {
       this.busy.delete(body.thread_id);

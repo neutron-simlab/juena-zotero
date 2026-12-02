@@ -290,6 +290,14 @@ export function useChat(options: UseChatOptions) {
         signal,
       );
     });
+    // A reply that failed (or was stopped) before the run took it leaves the same question pending:
+    // its card takes an answer again.
+    const still = await opts.current.client.getPendingInterrupt(tid).catch(() => null);
+    if (still?.interrupt_id === interruptId) {
+      updateMessage(asking.id, (m) =>
+        m.question?.interruptId === interruptId ? { ...m, question: { ...m.question, answered: undefined } } : m,
+      );
+    }
   };
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
