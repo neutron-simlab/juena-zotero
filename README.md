@@ -117,6 +117,7 @@ Re-indexing an unchanged paper is a quick check.
 - **Citations** read `(Smith 2020, p. 4)`.
   - Clicking one opens the PDF and highlights the passage. If the paper was re-indexed and the
     passage changed since the answer, the citation says so instead of highlighting other text.
+  - **An answer without a source** has a note under it that no paper or web page was read.
   - **What the answer used** lists the cited passages under each answer, each with its section and
     opening text.
   - **Highlight in PDF** adds those passages to their PDFs as yellow highlights tagged **JüNA**. The

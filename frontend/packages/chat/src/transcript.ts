@@ -36,6 +36,8 @@ export interface UiMessage {
   questions?: AskedQuestion[];
   /** The thinking level the answer was asked with (known for answers sent in this session). */
   level?: Level;
+  /** The answer used no source, so a note under it says so. */
+  unchecked?: boolean;
   /** Images attached to a question. */
   images?: UiImage[];
   /** How an answer was made, e.g. "Deep · DeepSeek V4.1 Flash". */
@@ -154,6 +156,7 @@ export function fromHistory(history: ChatMessage[], options: HistoryOptions = {}
         if (content.trim()) last.parts.push(content);
         last.steps.push(...steps);
         if (meta) last.meta = meta;
+        if (m.response_metadata?.unchecked) last.unchecked = true;
         last.questions = [...(last.questions ?? []), ...asked(last.parts.length)];
       } else {
         out.push({
@@ -163,6 +166,7 @@ export function fromHistory(history: ChatMessage[], options: HistoryOptions = {}
           pending: "",
           steps,
           ...(meta ? { meta } : {}),
+          unchecked: m.response_metadata?.unchecked,
           questions: asked(content.trim() ? 1 : 0),
         });
       }
