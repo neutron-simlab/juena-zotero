@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SqliteSaver, toChatMessage } from "@juena-zotero/core";
 import { openNodeDb } from "@juena-zotero/sqlite/node";
-import { buildZoteroAgent, toolErrorText } from "./factory.ts";
+import { type AgentDeps, buildZoteroAgent, toolErrorText } from "./factory.ts";
 import { LENGTH_NOTE } from "./levels.ts";
 import { FakeLibrary, fakeFiles, fakeStore } from "./testing.ts";
 
@@ -30,7 +30,7 @@ const JUWELS = "alias-deepseek-v41-flash-booster";
 let hosts = 0;
 
 /** The agent on a Blablador where the models in `failing` answer with that status; `asked` records each request's model. */
-function agentWith(failing: Record<string, number>, retryAfter = "60") {
+function agentWith(failing: Record<string, number>, retryAfter = "60", deps: Partial<AgentDeps> = {}) {
   const asked: string[] = [];
   const bodies: any[] = [];
   const baseURL = `http://backup-${++hosts}.invalid/v1`; // chat models are cached per endpoint
@@ -48,10 +48,11 @@ function agentWith(failing: Record<string, number>, retryAfter = "60") {
         return new Response(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`, { headers: { "Content-Type": "text/event-stream" } });
       },
     }),
+    ...deps,
   });
   let turns = 0;
-  const ask = async (model?: string) => {
-    const result = await agent.invoke({ messages: [{ role: "user", content: "hi" }] }, { configurable: { thread_id: `t${++turns}` }, context: { model, level: "quick", web: false } });
+  const ask = async (model?: string, earlier: { role: string; content: string }[] = []) => {
+    const result = await agent.invoke({ messages: [...earlier, { role: "user", content: "hi" }] }, { configurable: { thread_id: `t${++turns}` }, context: { model, level: "quick", web: false } });
     return result.messages.at(-1).content as string;
   };
   return { ask, asked, bodies, failing };
@@ -99,6 +100,30 @@ test("a failure no other model can fix ends the answer as an error, not as the a
   const busy = agentWith({ [HZDR]: 429, [JUWELS]: 429 });
   await assert.rejects(busy.ask(), (error: { status?: number }) => error.status === 429);
   assert.deepEqual(busy.asked, [HZDR, JUWELS]);
+});
+
+test("the backup also writes the summary of a long chat, and the older messages are kept once", async () => {
+  const kept: string[] = [];
+  const history = { read: async () => null, write: async (thread: string) => void kept.push(thread), removeThread: async () => {} };
+  const long = ["user", "assistant", "user", "assistant"].map((role) => ({ role, content: "fact ".repeat(12_000) }));
+  const deps = { history, summaryTrigger: [{ type: "messages" as const, value: 4 }] };
+
+  // The refused model is not asked again for the answer.
+  const refused = agentWith({ [HZDR]: 429 }, "60", deps);
+  assert.match(await refused.ask(undefined, long), /^Fine\..*JUWELS\) wrote this answer/s);
+  assert.deepEqual(refused.asked, [HZDR, JUWELS, JUWELS]);
+  assert.match(JSON.stringify(refused.bodies[1].messages), /summar/i);
+  assert.deepEqual(kept, ["t1"]);
+
+  // A model that works still writes its own answer, without a note.
+  const other = agentWith({ [HZDR]: 429 }, "60", deps);
+  assert.equal(await other.ask("alias-huge", long), "Fine.");
+  assert.deepEqual(other.asked, [HZDR, JUWELS, "alias-huge"]);
+
+  // A server error is tried again before the backup is asked, as for an answer.
+  const broken = agentWith({ [HZDR]: 503 }, "60", deps);
+  await broken.ask("alias-huge", long);
+  assert.deepEqual(broken.asked, [HZDR, HZDR, HZDR, JUWELS, "alias-huge"]);
 });
 
 test("a streamed answer cut off at the length limit says so, and names the model that was asked", async () => {

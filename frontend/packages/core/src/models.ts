@@ -152,6 +152,12 @@ export class BlabladorChatModel extends ChatOpenAI {
   }
 }
 
+/** A failed request the same model may well answer a second later: a server error or a lost connection. */
+export function isHiccup(error: unknown): boolean {
+  const { name = "", status } = (error ?? {}) as { name?: string; status?: number };
+  return !["AbortError", "TimeoutError", "ContextOverflowError"].includes(name) && (status === undefined || status >= 500);
+}
+
 const cache = new Map<string, ChatOpenAI>();
 
 /** One chat model per (settings, model, level); rebuilt when the settings change. */
@@ -169,6 +175,10 @@ export function buildChatModel(settings: ModelSettings, modelId: string, level: 
       maxTokens: MAX_TOKENS,
       timeout: TIMEOUT_MS,
       maxRetries: MAX_RETRIES,
+      // LangChain would also wait out a model's block (up to 60 s) and ask it again.
+      onFailedAttempt: (error) => {
+        if (!isHiccup(error)) throw error;
+      },
       streaming: true,
       temperature,
       modelKwargs: reasoningFields(findModel(modelId), level),

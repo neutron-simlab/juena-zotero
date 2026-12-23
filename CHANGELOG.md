@@ -11,7 +11,7 @@ What changed in each release of JüNA-Zotero. The newest release is always at
 - **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
   whoever had chosen GPT-OSS now gets Glimmer.
 - **A backup model answers when the chosen one cannot,** because it is at its limit, down or too slow.
-  The answer says so.
+  The answer says so. The same goes for the summary JüNA makes when a chat gets very long.
 - **Questions JüNA asked you stay in the chat,** with what you chose: also after you reopen it, and
   also when an answer asked more than one.
 - **Chats get a short name** from what was said, some seconds after the first answer, instead of the
