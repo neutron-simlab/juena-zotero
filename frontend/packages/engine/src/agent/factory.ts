@@ -6,14 +6,14 @@
 // 3. summarization (deepagents): long chats are compacted for the model when a new question starts,
 //    never mid-answer; the stored history stays whole so the panel still shows every turn;
 // 4. image attachment: the message's uploaded images become image blocks;
-// 5. juena-core's per-message model choice (with the level's reasoning switch);
-// 6. retries, so one Blablador hiccup does not fail the answer;
+// 5. juena-core's per-message model choice (with the level's reasoning switch), and its backup model;
+// 6. retries, so one Blablador hiccup neither fails the answer nor changes the model;
 // 7. the thinking level: web tools on or off, tool budget (spent: further calls are refused, so the
 //    model writes its answer), Deep's rounds;
 // 8. citation links: a citation the model wrote without its link gets it back from the tool results;
 // 9. tool errors: a tool that fails returns the error to the model instead of ending the answer.
 
-import { DEFAULT_MODEL, type ModelSettings, type SqliteSaver, askUserTool, buildChatModel, runtimeModelMiddleware } from "@juena-zotero/core";
+import { DEFAULT_MODEL, type ModelSettings, type SqliteSaver, askUserTool, buildChatModel, isHiccup, runtimeModelMiddleware } from "@juena-zotero/core";
 import type { SqliteStore } from "@juena-zotero/rag";
 import { createAgent, modelRetryMiddleware, toolErrorMiddleware } from "langchain";
 import type { DocumentFiles } from "../indexing/documents.ts";
@@ -75,8 +75,8 @@ export function zoteroMiddleware(deps: AgentDeps) {
     turnStartSummarization({ trigger: [...(deps.summaryTrigger ?? SUMMARY_TRIGGER)], keep: SUMMARY_KEEP, history: deps.history }),
     imageAttachmentMiddleware(deps.uploads),
     runtimeModelMiddleware(deps.settings),
-    // A stopped answer is not a hiccup: never retried.
-    modelRetryMiddleware({ maxRetries: 2, initialDelayMs: 1000, retryOn: (error: Error) => error?.name !== "AbortError" }),
+    // "error": what still fails goes to the backup model, then to the user as an error, never as the answer.
+    modelRetryMiddleware({ maxRetries: 2, initialDelayMs: 1000, retryOn: isHiccup, onFailure: "error" }),
     thinkingLevelMiddleware({ webAvailable }),
     citationLinksMiddleware(),
     toolErrorMiddleware({ onError: (error, request) => toolErrorText(error, request.toolCall.name) }),
