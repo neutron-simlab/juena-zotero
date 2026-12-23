@@ -398,7 +398,7 @@ export const Message = memo(function Message({ message, activity, question, onAn
         {!message.streaming && message.stopped && <div className="msg-note">Stopped.</div>}
         {!message.streaming && empty && !message.stopped && !waiting && <div className="msg-note">No answer was returned.</div>}
         {!message.streaming && message.unchecked && (
-          <div className="msg-note">No paper or web page was read for this answer. Check its facts before you use them.</div>
+          <div className="msg-note unchecked">No paper or web page was read for this answer. Check its facts before you use them.</div>
         )}
         {!message.streaming && text && <Sources text={text} />}
         {!message.streaming && text && !waiting && (
