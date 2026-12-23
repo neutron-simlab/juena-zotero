@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIMessage, type BaseMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
 import { MemorySaver } from "@langchain/langgraph";
+import { findModel } from "@juena-zotero/core";
 import { createAgent } from "langchain";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +20,7 @@ const uploads = { read: async (id: string) => (id === PNG_ID ? new Uint8Array([1
 test("an attached image reaches the model and stays in history, shown as the user typed it", async () => {
   const model = new ScriptedModel();
   const agent: any = createAgent({ model, tools: [], middleware: [imageAttachmentMiddleware(uploads)], checkpointer: new MemorySaver() } as never);
-  const config = { configurable: { thread_id: "t1" }, context: { image_ids: [PNG_ID] } };
+  const config = { configurable: { thread_id: "t1" }, context: { image_ids: [PNG_ID], model: "alias-glimmer" } };
   await agent.invoke({ messages: [new HumanMessage("What does this figure show?")] }, config);
 
   const sent = model.seen[0]!.at(-1)!;
@@ -32,10 +33,15 @@ test("an attached image reaches the model and stays in history, shown as the use
   assert.equal(typeof model.seen[1]!.at(-1)!.content, "string");
 });
 
-test("a model without vision is told instead of sent the image", async () => {
+test("a model without vision is told instead of sent the image", async (t) => {
+  // Every current model accepts images. Simulate a text-only entry for this test.
+  const entry = findModel("alias-glimmer")!;
+  const original = entry.vision;
+  t.after(() => { entry.vision = original; });
+  entry.vision = false;
   const model = new ScriptedModel();
   const agent: any = createAgent({ model, tools: [], middleware: [imageAttachmentMiddleware(uploads)] } as never);
-  await agent.invoke({ messages: [new HumanMessage("Explain")] }, { context: { image_ids: [PNG_ID], model: "alias-fast" } });
+  await agent.invoke({ messages: [new HumanMessage("Explain")] }, { context: { image_ids: [PNG_ID], model: entry.id } });
   const [block] = model.seen[0]!.at(-1)!.content as { text: string }[];
   assert.match(block!.text, /cannot see images/);
 });

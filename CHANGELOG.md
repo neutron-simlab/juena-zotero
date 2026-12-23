@@ -3,7 +3,12 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
-## 0.1.3 (unreleased)
+## 0.1.4 (unreleased)
+
+- **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
+  whoever had chosen GPT-OSS now gets Glimmer.
+
+## 0.1.3 (2026-12-02)
 
 - Chat messages can be selected with the mouse and copied; Zotero turns text selection off for its
   windows, and the chat inherited that.

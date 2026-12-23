@@ -111,7 +111,7 @@ Re-indexing an unchanged paper is a quick check.
   - At any level, the assistant may ask you to choose before it starts, for example which part of a
     large collection to compare.
 - **Models** (Blablador), per message: DeepSeek V4.1 Flash at HZDR (the default), Kimi K3.1 Pro,
-  Qwen3.8 Flash Next, MiMo V2.6 Pro, GPT-OSS 120B (fast, no images).
+  Qwen3.8 Flash Next, MiMo V2.6 Pro, Muse Glimmer 1.5 30B.
 - **Citations** read `(Smith 2020, p. 4)`.
   - Clicking one opens the PDF and highlights the passage. If the paper was re-indexed and the
     passage changed since the answer, the citation says so instead of highlighting other text.

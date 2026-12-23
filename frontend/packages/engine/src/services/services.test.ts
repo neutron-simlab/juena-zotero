@@ -41,12 +41,21 @@ test("settings: setup until a key is saved; an empty key keeps the saved one; se
     settings: { provider: "blablador", model: "deepseek-v4.1-flash-at-hzdr", api_key_set: false, max_pages: DEFAULT_MAX_PAGES, tavily_key_set: false },
   });
   await settings.save({ api_key: " k-1 ", max_pages: 80 });
-  await settings.save({ api_key: "", model: "alias-fast" });
+  await settings.save({ api_key: "", model: "alias-glimmer" });
   const ready = await settings.status();
   assert.equal(ready.mode, "ready");
-  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.model, changes], ["k-1", 80, "alias-fast", 2]);
+  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.model, changes], ["k-1", 80, "alias-glimmer", 2]);
   assert.ok(!JSON.stringify(ready).includes("k-1"));
   assert.equal(await status(settings.save({ max_pages: -1 })), 422);
+});
+
+test("older fast model choices follow Glimmer without changing other preferences", async () => {
+  const prefs = { [PREF_PREFIX + "defaultModel"]: "alias-fast", [PREF_PREFIX + "model"]: "alias-fast" };
+  assert.equal((await memorySettings(prefs).values()).model, "alias-glimmer");
+  assert.equal(prefs[PREF_PREFIX + "model"], "alias-glimmer");
+  prefs[PREF_PREFIX + "model"] = "alias-huge";
+  memorySettings(prefs);
+  assert.equal(prefs[PREF_PREFIX + "model"], "alias-huge");
 });
 
 test("the endpoint is not a setting: an old saved one and one sent by a form are both ignored", async () => {
@@ -82,9 +91,11 @@ test("the model check says what is wrong, as the Python setup did", async () => 
 
 test("options mark the models Blablador lists, and web search only with a Tavily key", async () => {
   const settings = memorySettings({}, { blablador: "k" });
-  const options = await new Options(settings, async () => json({ data: [{ id: "deepseek-v4.1-flash-at-hzdr" }, { id: "alias-fast" }] })).options();
+  const options = await new Options(settings, async () => json({ data: [{ id: "deepseek-v4.1-flash-at-hzdr" }, { id: "alias-glimmer" }] })).options();
   const available = Object.fromEntries(options.models.map((m) => [m.id, m.available]));
-  assert.deepEqual([available["deepseek-v4.1-flash-at-hzdr"], available["alias-fast"], available["alias-huge"]], [true, true, false]);
+  assert.deepEqual([available["deepseek-v4.1-flash-at-hzdr"], available["alias-glimmer"], available["alias-huge"]], [true, true, false]);
+  const glimmer = options.models.find((m) => m.id === "alias-glimmer")!;
+  assert.deepEqual([glimmer.label, glimmer.context, glimmer.vision], ["Muse Glimmer 1.5 30B", 262_144, true]);
   assert.equal(options.web_search, false);
   assert.deepEqual(options.levels.map((l) => l.id), ["quick", "balanced", "deep"]);
   // Blablador cannot be asked: every model counts as available.
@@ -123,9 +134,9 @@ test("a turn sets the scope, options and history list; bad turns are refused; im
   const { threads, chats } = threadsWithChats();
   const image = `${"a".repeat(32)}.png`;
   await threads.setTurn("t-paper", { item_keys: ["ITEM0001"], page: 4, level: "deep", web: true, image_ids: [image], context: { kind: "paper", item_key: "ITEM0001" } });
-  const first = threads.contextFor("t-paper", "alias-fast", { images: true });
+  const first = threads.contextFor("t-paper", "alias-glimmer", { images: true });
   assert.equal(first.scope?.description, "(Smith 2020) “Indexed paper”, item key ITEM0001");
-  assert.deepEqual([first.level, first.web, first.model, first.image_ids], ["deep", true, "alias-fast", [image]]);
+  assert.deepEqual([first.level, first.web, first.model, first.image_ids], ["deep", true, "alias-glimmer", [image]]);
   assert.equal(threads.contextFor("t-paper", undefined, { images: true }).image_ids, undefined);
 
   for (const bad of [{ collection_key: "COLL0001", item_keys: ["ITEM0001"] }, { page: 2 }, { item_keys: ["nope"] }, { level: "max" }, { image_ids: ["x.png"] }, { context: { kind: "paper" } }]) {
@@ -270,7 +281,7 @@ test("a paused question resumes with its own message's model, level, web and sco
   const restarted = new Threads(db, new FakeLibrary(), chats);
   await restarted.setTurn("t5", { level: "balanced", web: false, context: { kind: "library" } });
   await new ChatService({ ...deps, threads: restarted })
-    .resume({ thread_id: "t5", interrupt_id: asked.interrupt_id, kind: "clarification", answer: "B", model: "alias-fast" }, () => {}, new AbortController().signal);
+    .resume({ thread_id: "t5", interrupt_id: asked.interrupt_id, kind: "clarification", answer: "B", model: "alias-glimmer" }, () => {}, new AbortController().signal);
   assert.equal(runs.length, 2);
   assert.deepEqual(runs[1], runs[0]);
   assert.deepEqual([(runs[0] as any).model, (runs[0] as any).level, (runs[0] as any).web, (runs[0] as any).scope.item_keys], ["alias-huge", "deep", true, ["ITEM0001"]]);
