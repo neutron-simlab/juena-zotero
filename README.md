@@ -129,7 +129,8 @@ Re-indexing an unchanged paper is a quick check.
 - **Also:** quick actions (Summarize, Key findings, Methods, Limitations, Explain this figure, Compare
   in a table, …) and **/** for the same; math rendered with KaTeX; export as Markdown; **↑** recalls
   your last question.
-- **History** is kept per paper, plus one list for library chats. Very long chats are shortened for
+- **History** is kept per paper, plus one list for library chats. Muse Glimmer gives each chat a short
+  name after its first answer. Very long chats are shortened for
   the model automatically; the full history stays visible.
 - An answer that hits the model's length limit says it was cut off.
 

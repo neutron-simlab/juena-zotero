@@ -38,6 +38,8 @@ export interface Client {
   getChat(threadId: string): Promise<ChatDetail>;
   createChat(threadId: string, title: string): Promise<ChatSummary>;
   renameChat(threadId: string, title: string): Promise<ChatSummary>;
+  /** Let a fast model name a chat that has no name yet; `named` is false while it has no topic. */
+  nameChat(threadId: string): Promise<{ named: boolean }>;
   /** Delete a chat with its checkpoints and files (refused while it answers). */
   deleteChat(threadId: string): Promise<void>;
   /** Send a message; `onEvent` gets every event as it comes. Rejects with an AbortError when `signal` fires. */

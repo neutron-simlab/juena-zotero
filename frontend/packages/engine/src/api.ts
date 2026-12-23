@@ -37,6 +37,7 @@ const HANDLERS: Record<string, Handler> = {
   getChat: (s, threadId) => s.chat.getChat(threadId),
   createChat: (s, threadId, title) => s.chat.createChat(threadId, title),
   renameChat: (s, threadId, title) => s.chat.renameChat(threadId, title),
+  nameChat: (s, threadId) => s.chat.nameChat(threadId),
   deleteChat: (s, threadId) => s.chat.deleteChat(threadId),
   getPendingInterrupt: (s, threadId) => s.chat.pendingInterrupt(threadId),
   listCollections: (s) => s.browse.collections(),

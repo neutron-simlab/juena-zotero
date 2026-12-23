@@ -1,7 +1,7 @@
 // Every service the panel uses, built once per engine on the engine's database and Zotero, and
 // rebuilt where they depend on the settings (models, embedder, reranker, agent) when those change.
 
-import { BLABLADOR_BASE_URL, Chats, type ModelSettings, SqliteSaver, blabladorFetch, forgetChatModels } from "@juena-zotero/core";
+import { BLABLADOR_BASE_URL, Chats, type ModelSettings, SqliteSaver, blabladorFetch, buildChatModel, forgetChatModels } from "@juena-zotero/core";
 import {
   BlabladorEmbedder, BlabladorReranker, DEFAULT_DIMENSION, DEFAULT_EMBEDDING_MODEL, type Embedder, type Reranker, SqliteStore,
 } from "@juena-zotero/rag";
@@ -21,6 +21,7 @@ import type { Work } from "../work.ts";
 import { Browse } from "./browse.ts";
 import { ChatService } from "./chat.ts";
 import { BlabladorConnection, deviceName } from "./connect.ts";
+import { NAMING_MODEL } from "./names.ts";
 import { Options } from "./options.ts";
 import { Passages } from "./passages.ts";
 import { Related } from "./related.ts";
@@ -165,6 +166,7 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
       chats, saver, threads, uploads, work, agent: agentNow,
       hasKey: async () => Boolean(current.api_key),
       defaultModel: () => current.model,
+      nameModel: () => buildChatModel(modelSettings(), NAMING_MODEL, "quick", 0),
       logError: (error) => env.Zotero?.logError?.(error),
     }),
     index: new IndexService(job, library, state, work),
