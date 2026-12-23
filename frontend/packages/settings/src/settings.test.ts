@@ -5,7 +5,7 @@ import { changedFields, formFromSettings, payloadFromForm, validateForm } from "
 
 const SAVED: SavedSettings = {
   provider: "blablador",
-  model: "alias-fast",
+  model: "alias-glimmer",
   api_key_set: true,
   max_pages: 80,
   tavily_key_set: false,
@@ -13,13 +13,13 @@ const SAVED: SavedSettings = {
 
 test("form starts from saved settings with empty keys, and from defaults without them", () => {
   const form = formFromSettings(SAVED);
-  assert.deepEqual(form, { api_key: "", model: "alias-fast", max_pages: "80", tavily_api_key: "" });
+  assert.deepEqual(form, { api_key: "", model: "alias-glimmer", max_pages: "80", tavily_api_key: "" });
   assert.deepEqual(formFromSettings(null), { api_key: "", model: "", max_pages: "50", tavily_api_key: "" });
 });
 
 test("payload keeps saved keys by leaving empty ones out", () => {
   const payload = payloadFromForm(formFromSettings(SAVED));
-  assert.deepEqual(payload, { model: "alias-fast", max_pages: 80 }); // no endpoint: it is not a setting
+  assert.deepEqual(payload, { model: "alias-glimmer", max_pages: 80 }); // no endpoint: it is not a setting
   assert.equal("api_key" in payload, false);
 });
 

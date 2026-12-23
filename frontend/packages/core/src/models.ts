@@ -41,8 +41,13 @@ export const CATALOGUE: readonly ModelInfo[] = [
   { id: "alias-kimi-k3-1m", label: "Kimi K3.1 Pro", context: 1_048_576, vision: true, reasoning: "thinking" },
   { id: "alias-qwen3.8-flash-next", label: "Qwen3.8 Flash Next", context: 940_000, vision: true, reasoning: "enable_thinking" },
   { id: "alias-huge", label: "MiMo V2.6 Pro (slow, thorough)", context: 1_048_576, vision: true, reasoning: "enable_thinking" },
-  { id: "alias-fast", label: "GPT-OSS 120B (fast)", context: 131_072, vision: false, reasoning: "effort" },
+  { id: "alias-glimmer", label: "Muse Glimmer 1.5 30B", context: 262_144, vision: true, reasoning: "effort" },
 ];
+
+/** Older Zotero preferences and paused runs can still name the previous fast model. */
+export function currentModelId(id: string): string {
+  return id === "alias-fast" ? "alias-glimmer" : id;
+}
 
 export type Level = "quick" | "balanced" | "deep";
 
@@ -109,6 +114,7 @@ const cache = new Map<string, ChatOpenAI>();
 
 /** One chat model per (settings, model, level); rebuilt when the settings change. */
 export function buildChatModel(settings: ModelSettings, modelId: string, level: Level, temperature = 0.1): ChatOpenAI {
+  modelId = currentModelId(modelId);
   const key = JSON.stringify([settings.baseURL, settings.apiKey.length, settings.apiKey.slice(-4), modelId, level, temperature]);
   let model = cache.get(key);
   if (!model) {

@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { buildChatModel } from "./models.ts";
+import { buildChatModel, findModel, reasoningFields } from "./models.ts";
+
+test("Glimmer keeps the selected thinking level, including when a run resumes", () => {
+  const glimmer = findModel("alias-glimmer");
+  assert.equal(reasoningFields(glimmer, "quick").reasoning_effort, "low");
+  assert.equal(reasoningFields(glimmer, "balanced").reasoning_effort, "medium");
+  assert.equal(reasoningFields(glimmer, "deep").reasoning_effort, "high");
+  const settings = { apiKey: "test-key", baseURL: "https://example.invalid/v1" };
+  assert.equal(buildChatModel(settings, "alias-fast", "deep"), buildChatModel(settings, "alias-glimmer", "deep"));
+});
 
 test("a streaming model's invoke() fetches nothing but the chat endpoint (no tiktoken download)", { timeout: 20_000 }, async () => {
   // A stand-in for Blablador's chat endpoint, streaming "OK".

@@ -3,7 +3,7 @@
 // Firefox's login manager (encrypted with the user's primary password when they set one) and read
 // only when first needed. Nothing else is configured: no database, no Zotero connection.
 
-import { BLABLADOR_BASE_URL, DEFAULT_MODEL, blabladorFetch } from "@juena-zotero/core";
+import { BLABLADOR_BASE_URL, DEFAULT_MODEL, blabladorFetch, currentModelId } from "@juena-zotero/core";
 import { invalid } from "./errors.ts";
 
 export const PREF_PREFIX = "extensions.juena-zotero.";
@@ -64,6 +64,12 @@ export class Settings {
   constructor(prefs: PrefStore, secrets: SecretStore) {
     this.prefs = prefs;
     this.secrets = secrets;
+    // The Settings pane and the composer remember their choices separately.
+    for (const name of ["defaultModel", "model"]) {
+      const saved = this.pref(name, "");
+      const current = currentModelId(saved);
+      if (current !== saved) prefs.set(PREF_PREFIX + name, current);
+    }
   }
 
   private pref(name: string, fallback: string): string {
