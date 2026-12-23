@@ -18,6 +18,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
   first words of the question. Older chats get theirs with their next answer.
 - **An answer that used no source says so.** When no paper, item, web page or attached image was read
   for it, a note under the answer asks you to check its facts.
+- **A search that hangs stops after 10 seconds** instead of up to four minutes, and the assistant
+  carries on without it.
 - **A failed request is shown as an error again,** in plain words, not as an answer with a
   technical message. A rejected key was one such case.
 - **Qwen3.8 Flash Next has its full 940k context.** Its previous name at Blablador now leads to a

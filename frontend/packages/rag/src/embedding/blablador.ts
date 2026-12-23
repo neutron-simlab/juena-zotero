@@ -1,6 +1,6 @@
 // juena_rag/embedding/blablador.py: the Blablador embedding model, over fetch.
 
-import { postJson } from "../http.ts";
+import { APIError, postJson } from "../http.ts";
 import { DEFAULT_MAX_BATCH_TEXTS, type Embedder, type EmbeddingMetadata, check_width, take_in_order } from "./base.ts";
 
 export const BLABLADOR_BASE_URL = "https://api.blablador.fz-juelich.de/v1";
@@ -21,6 +21,8 @@ export interface BlabladorEmbedderOptions {
   queryInstruction?: string | null;
   timeoutMs?: number;
   maxRetries?: number;
+  /** For one question, its retries included: somebody waits for the answer. */
+  queryTimeoutMs?: number;
   fetch?: typeof fetch;
 }
 
@@ -32,7 +34,7 @@ export class BlabladorEmbedder implements Embedder {
     this.options = {
       baseURL: BLABLADOR_BASE_URL, model: DEFAULT_EMBEDDING_MODEL, dimension: DEFAULT_DIMENSION,
       maxInputTokens: DEFAULT_MAX_INPUT_TOKENS, maxBatchTexts: DEFAULT_MAX_BATCH_TEXTS, queryInstruction: null,
-      timeoutMs: 60_000, maxRetries: 3, ...options,
+      timeoutMs: 60_000, maxRetries: 3, queryTimeoutMs: 10_000, ...options,
     };
     this.options.baseURL = this.options.baseURL.replace(/\/$/, "");
     this.metadata = { model: this.options.model, dimension: this.options.dimension, max_input_tokens: this.options.maxInputTokens };
@@ -47,10 +49,19 @@ export class BlabladorEmbedder implements Embedder {
     return out;
   }
 
-  /** Embed one question, wrapped as an instruction if one is configured. */
+  /**
+   * Embed one question, wrapped as an instruction if one is configured. It fails after
+   * `queryTimeoutMs`, so a service that hangs does not hold up the answer (juena-rag's codes-mcp).
+   */
   async embed_query(text: string, signal?: AbortSignal): Promise<number[]> {
     const query = this.options.queryInstruction ? `Instruct: ${this.options.queryInstruction}\nQuery: ${text}` : text;
-    return (await this.embed([query], signal))[0]!;
+    const limit = AbortSignal.timeout(this.options.queryTimeoutMs);
+    try {
+      return (await this.embed([query], signal ? AbortSignal.any([signal, limit]) : limit))[0]!;
+    } catch (error) {
+      if (!limit.aborted || signal?.aborted) throw error;
+      throw new APIError(null, `The embedding service did not answer within ${this.options.queryTimeoutMs / 1000} s.`);
+    }
   }
 
   private async embed(block: string[], signal?: AbortSignal): Promise<number[][]> {
