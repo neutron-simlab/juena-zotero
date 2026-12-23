@@ -132,5 +132,8 @@ export function engineClient(win: Window): Client {
     getEngineState: engineState,
     saveSettings: (payload) => call("saveSettings", payload),
     testSettings: (payload) => call("testSettings", payload),
+    connectBlablador: () => call("connectBlablador"),
+    getConnection: () => call("getConnection"),
+    cancelConnection: () => call("cancelConnection"),
   };
 }

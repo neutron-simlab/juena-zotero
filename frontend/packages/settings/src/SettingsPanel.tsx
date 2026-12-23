@@ -1,9 +1,10 @@
-// JüNA's settings: the Blablador key, endpoint and default model, the page limit for indexing, and
+// JüNA's settings: the Blablador connection and default model, the page limit for indexing, and
 // web search. Renders a scrolling body and a footer with Save; the host gives the frame (Zotero's
 // Settings → JüNA pane). Saving takes effect at once: there is nothing to restart.
 
 import { useId, useState, type ReactNode } from "react";
 import { describeError, type Client, type ModelInfo, type SetupStatus } from "@juena-zotero/client";
+import { ConnectBlablador, type ConnectClient } from "./ConnectBlablador.tsx";
 import {
   SECRET_FIELDS,
   SECTION_FIELDS,
@@ -17,13 +18,15 @@ import {
 } from "./settingsForm.ts";
 
 export interface SettingsPanelProps {
-  client: Pick<Client, "saveSettings" | "testSettings">;
+  client: Pick<Client, "saveSettings" | "testSettings"> & ConnectClient;
   /** The saved settings; null while they load. */
   status: SetupStatus | null;
   /** Shown instead of the form when the engine is not running. */
   unavailable?: string | null;
   /** Called after a save, so the host can refresh what depends on the settings. */
   onSaved?: () => void;
+  /** Opens a web address in the system browser. */
+  openLink: (url: string) => void;
   /** The models JüNA offers; the one picked is the default. */
   models?: ModelInfo[];
   /** Shown above the settings (the plugin's own options). */
@@ -160,11 +163,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
               busy={busy}
               footer={
                 <p className="hint" id={hint("api_key")}>
-                  Your key stays in Zotero's password store on this computer. Create one as a personal access token on
-                  Helmholtz Codebase (codebase.helmholtz.cloud, with your university account); it is valid for at most a year.
+                  Connect Blablador gets a key for this computer, which you approve in your browser. You can also create one at
+                  token.blablador.fz-juelich.de and paste it here. It stays in Zotero's password store and is valid for at most
+                  a year.
                 </p>
               }
             >
+              <ConnectBlablador
+                client={client}
+                connected={status?.settings.api_key_set ?? false}
+                openLink={props.openLink}
+                onConnected={() => props.onSaved?.()}
+              />
               {field("api_key", "Blablador API key", {
                 type: "password",
                 placeholder: settings?.api_key_set ? "saved — leave empty to keep" : "Not set",

@@ -95,6 +95,11 @@ The keys are in Zotero's password store (encrypted with the primary password, if
 other settings are Zotero prefs under `extensions.juena-zotero.*`. The Blablador endpoint is fixed
 (`https://api.blablador.fz-juelich.de/v1`) and is not a setting.
 
+**Connect Blablador** follows Blablador's
+[key request flow](https://helmholtzai-fzj.github.io/blablador-token-generator/app-integration/) at
+`https://token.blablador.fz-juelich.de`. The engine waits for the approval and saves the key, so the
+Settings window may be closed meanwhile; restarting Zotero ends an open request.
+
 **Page size.** `juena.sqlite` uses 8 KiB pages. Each vector is 16 KiB, and on Firefox's default
 32 KiB pages only one passage fits per page. On a 6,225-passage index, 8 KiB pages took the file from
 201 to 116 MiB and the first search after opening from 63 to 34 ms, with identical search results.
@@ -176,7 +181,7 @@ front page, so it must describe the latest release: merge into `main` only toget
   platform-specific code. Only the installed plugin has to be checked by hand; it has been run on
   macOS (Apple silicon) and Debian (ARM64). On Windows, Linux x64 and an Intel Mac, with the
   release's `.xpi` in a fresh Zotero 10 profile:
-  1. Install it; Settings → JüNA shows; paste the Blablador key, **Test**, **Save**.
+  1. Install it; Settings → JüNA shows; press **Connect Blablador**, approve in the browser, then **Test**.
   2. Restart Zotero: the key is still saved (the password store works).
   3. Index a small collection; the item list's JüNA column shows ● for the indexed papers.
   4. Chat about a paper at each level (Quick, Balanced, Deep); stop one answer midway.

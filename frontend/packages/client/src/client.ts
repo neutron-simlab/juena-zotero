@@ -9,6 +9,7 @@ import type {
   CheckResult,
   ClarificationEvent,
   Collection,
+  ConnectionState,
   EngineState,
   IndexStateResponse,
   IndexStatus,
@@ -79,4 +80,8 @@ export interface Client {
   saveSettings(payload: SettingsPayload): Promise<void>;
   /** Try the form's key, endpoint and model; nothing is saved. */
   testSettings(payload: SettingsPayload): Promise<CheckResult>;
+  /** Ask Blablador for a key; the engine waits for the approval and saves the key. */
+  connectBlablador(): Promise<ConnectionState>;
+  getConnection(): Promise<ConnectionState>;
+  cancelConnection(): Promise<void>;
 }

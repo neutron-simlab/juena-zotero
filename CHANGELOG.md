@@ -5,6 +5,9 @@ What changed in each release of JüNA-Zotero. The newest release is always at
 
 ## 0.1.4 (unreleased)
 
+- **Connect Blablador without copying a key.** Settings → JüNA has a **Connect Blablador** button:
+  approve the request in your browser, and JüNA saves the key in Zotero's password store. Pasting a
+  key still works.
 - **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
   whoever had chosen GPT-OSS now gets Glimmer.
 - **The model remembers its own thinking between searches.** It no longer starts a long thought over
