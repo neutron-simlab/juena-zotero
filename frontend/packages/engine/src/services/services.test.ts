@@ -327,5 +327,6 @@ test("a stopped answer rejects with an AbortError; failures the user can act on 
   assert.match(noKey.find((e) => e.type === "error").content, /No Blablador API key yet/);
   assert.match(invocationError({ status: 401 })!, /rejected the API key/);
   assert.match(invocationError(new Error("Connection error."))!, /could not be reached/);
+  for (const failure of [{ status: 503 }, { status: 404 }, { name: "TimeoutError" }]) assert.match(invocationError(failure)!, /not answering right now/);
   assert.equal(invocationError(new Error("boom")), null);
 });

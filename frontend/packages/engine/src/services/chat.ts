@@ -45,6 +45,7 @@ export function invocationError(error: unknown): string | null {
   if (/API key not found|apiKey/i.test(message) && !status) return "No Blablador API key yet: add it in Zotero's Settings → JüNA.";
   if (status === 401 || status === 403) return "Blablador rejected the API key; check it in Zotero's Settings → JüNA.";
   if (status === 429) return "Blablador is busy (too many requests); try again in a minute.";
+  if (status === 404 || (status ?? 0) >= 500 || e?.name === "TimeoutError") return "Blablador is not answering right now; try again in a few minutes.";
   if (/Connection error|NetworkError|Failed to fetch|ECONNREFUSED|ENOTFOUND/i.test(message) || e?.name === "APIConnectionError") {
     return "Blablador could not be reached; check the internet connection.";
   }

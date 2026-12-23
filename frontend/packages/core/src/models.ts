@@ -46,6 +46,12 @@ export const CATALOGUE: readonly ModelInfo[] = [
   { id: "alias-glimmer", label: "Muse Glimmer 1.5 30B", context: 262_144, vision: true, reasoning: "effort" },
 ];
 
+/** The default model's twin at Jülich, where the other models run too. Not offered: it only stands in. */
+const TWIN: ModelInfo = { id: "alias-deepseek-v41-flash-booster", label: "DeepSeek V4.1 Flash (JUWELS)", context: 1_048_576, vision: true, reasoning: "thinking" };
+
+/** The model that answers when this one cannot. It runs at the other computing centre, so an outage at one is not the end. */
+export const backupFor = (id: string): ModelInfo => (id === DEFAULT_MODEL ? TWIN : CATALOGUE[0]!);
+
 /** Older Zotero preferences and paused runs can still name a model by its previous id. */
 const RENAMED: Record<string, string> = { "alias-fast": "alias-glimmer", "alias-qwen3.8-flash-next": "alias-qwen3.8-flash-next-940k" };
 
@@ -55,7 +61,7 @@ export function currentModelId(id: string): string {
 
 export type Level = "quick" | "balanced" | "deep";
 
-export const findModel = (id: string | null | undefined) => CATALOGUE.find((m) => m.id === id);
+export const findModel = (id: string | null | undefined) => [...CATALOGUE, TWIN].find((m) => m.id === id);
 
 /**
  * The request-body fields that set a model's reasoning for a level. Blablador (vLLM) reads them from

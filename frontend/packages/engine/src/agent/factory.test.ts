@@ -23,3 +23,67 @@ test("a tool error reads as a hint, without a stack trace", () => {
   assert.equal(toolErrorText(new Error("Zotero did not answer\n  at x.js:1"), "library_read"), "The tool library_read failed (Zotero did not answer). Try other arguments, another tool, or continue without it.");
   assert.equal(toolErrorText(Object.assign(new Error(""), { name: "TypeError" }), "t"), "The tool t failed (TypeError). Try other arguments, another tool, or continue without it.");
 });
+
+const HZDR = "deepseek-v4.1-flash-at-hzdr";
+const JUWELS = "alias-deepseek-v41-flash-booster";
+let hosts = 0;
+
+/** The agent on a Blablador where the models in `failing` answer with that status; `asked` records each request's model. */
+function agentWith(failing: Record<string, number>) {
+  const asked: string[] = [];
+  const bodies: any[] = [];
+  const baseURL = `http://backup-${++hosts}.invalid/v1`; // chat models are cached per endpoint
+  const agent = buildZoteroAgent({
+    library: new FakeLibrary(), store: fakeStore(), files: fakeFiles(), uploads: { read: async () => null }, saver: new SqliteSaver(openNodeDb()), tavilyKey: () => null,
+    settings: () => ({
+      apiKey: "k", baseURL,
+      fetch: async (_url, init) => {
+        const body = JSON.parse(String(init!.body));
+        asked.push(body.model);
+        bodies.push(body);
+        const status = failing[body.model];
+        if (status) return new Response('{"error":{"message":"no"}}', { status, headers: status === 429 ? { "Retry-After": "60" } : {} });
+        const frame = { id: `c${asked.length}`, object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta: { role: "assistant", content: "Fine." }, finish_reason: "stop" }] };
+        return new Response(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+      },
+    }),
+  });
+  let turns = 0;
+  const ask = async (model?: string) => {
+    const result = await agent.invoke({ messages: [{ role: "user", content: "hi" }] }, { configurable: { thread_id: `t${++turns}` }, context: { model, level: "quick", web: false } });
+    return result.messages.at(-1).content as string;
+  };
+  return { ask, asked, bodies, failing };
+}
+
+test("a model at its limit is answered for by the backup at once, which rests it for a minute and says so", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const { ask, asked, bodies, failing } = agentWith({ [HZDR]: 429 });
+  assert.equal(await ask(), "Fine.\n\n_DeepSeek V4.1 Flash (HZDR) was not available, so DeepSeek V4.1 Flash (JUWELS) wrote this answer._");
+  assert.deepEqual(asked, [HZDR, JUWELS]);
+  assert.deepEqual(bodies[1].chat_template_kwargs, { thinking: false }); // the message's thinking level holds
+  delete failing[HZDR];
+  await ask();
+  assert.deepEqual(asked.splice(0), [HZDR, JUWELS, JUWELS]);
+  t.mock.timers.setTime(1_061_000);
+  assert.equal(await ask(), "Fine.");
+  assert.deepEqual(asked, [HZDR]);
+});
+
+test("another model's backup is the default one; a failing server is tried three times first", async () => {
+  const gone = agentWith({ "alias-huge": 404 });
+  assert.match(await gone.ask("alias-huge"), /MiMo.* was not available, so DeepSeek V4\.1 Flash \(HZDR\) wrote this answer/);
+  assert.deepEqual(gone.asked, ["alias-huge", HZDR]);
+  const broken = agentWith({ "alias-huge": 503 });
+  await broken.ask("alias-huge");
+  assert.deepEqual(broken.asked, ["alias-huge", "alias-huge", "alias-huge", HZDR]);
+});
+
+test("a failure no other model can fix ends the answer as an error, not as the answer", async () => {
+  const rejected = agentWith({ [HZDR]: 401 });
+  await assert.rejects(rejected.ask(), (error: { status?: number }) => error.status === 401);
+  assert.deepEqual(rejected.asked, [HZDR]);
+  const busy = agentWith({ [HZDR]: 429, [JUWELS]: 429 });
+  await assert.rejects(busy.ask(), (error: { status?: number }) => error.status === 429);
+  assert.deepEqual(busy.asked, [HZDR, JUWELS]);
+});
