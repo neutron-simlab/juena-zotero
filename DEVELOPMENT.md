@@ -177,10 +177,10 @@ front page, so it must describe the latest release: merge into `main` only toget
   `https://github.com/neutron-simlab/juena-zotero/releases/latest/download/updates.json`, so installed
   copies update themselves. These links work without a GitHub login only while the repository is
   public.
-- **Other systems.** CI builds and tests on Linux, Windows and macOS, and the plugin ships no
-  platform-specific code. Only the installed plugin has to be checked by hand; it has been run on
-  macOS (Apple silicon) and Debian (ARM64). On Windows, Linux x64 and an Intel Mac, with the
-  release's `.xpi` in a fresh Zotero 10 profile:
+- **Operating systems.** CI tests and builds on Linux (x64), Windows (x64) and macOS (Apple silicon),
+  and the plugin ships no platform-specific code, so a release needs no check by hand on each system.
+  Merge into `main` only when all three pass. CI does not open Zotero; to check the installed plugin,
+  use the `.xpi` in a fresh Zotero 10 profile, on any system:
   1. Install it; Settings → JüNA shows; press **Connect Blablador**, approve in the browser, then **Test**.
   2. Restart Zotero: the key is still saved (the password store works).
   3. Index a small collection; the item list's JüNA column shows ● for the indexed papers.
