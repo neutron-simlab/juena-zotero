@@ -2,6 +2,7 @@
 // options) as a LangGraph interrupt. The run stops; the question reaches the UI as a
 // `clarification_required` event; the user's answer resumes the run with Command({ resume }).
 
+import { ToolMessage } from "@langchain/core/messages";
 import { AsyncLocalStorageProviderSingleton } from "@langchain/core/singletons";
 import { interrupt } from "@langchain/langgraph";
 import { tool } from "langchain";
@@ -29,6 +30,21 @@ export function interruptWith<T>(config: unknown, value: unknown): T {
     if (!String(error).includes("outside the context of a graph")) throw error;
     return AsyncLocalStorageProviderSingleton.runWithConfig(config as never, () => interrupt(value)) as T;
   }
+}
+
+/** A question the user has answered, as a reopened chat shows it. */
+export interface AnsweredQuestion {
+  question: string;
+  answer: string;
+}
+
+/**
+ * The result of a tool that asked the user. The question and the answer go along as the message's
+ * artifact: saved with the chat for the transcript, never sent to a model.
+ */
+export function answeredResult(config: unknown, content: string, answered: AnsweredQuestion): ToolMessage {
+  const call = (config as { toolCall: { id: string; name: string } }).toolCall;
+  return new ToolMessage({ content, tool_call_id: call.id, name: call.name, artifact: { answered_question: answered } });
 }
 
 export const MAX_OPTIONS = 4;
@@ -85,8 +101,9 @@ export function clarification(askedBy: string, question: string, options: string
 export function askUserTool(askedBy: string) {
   return tool(
     async ({ question, options }, config) => {
-      const answer = interruptWith<unknown>(config, clarification(askedBy, question, options));
-      return answer === null || answer === undefined ? "" : String(answer);
+      const asked = clarification(askedBy, question, options);
+      const answer = String(interruptWith<unknown>(config, asked) ?? "");
+      return answeredResult(config, answer, { question: asked.question, answer });
     },
     {
       name: ASK_USER,

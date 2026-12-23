@@ -1,6 +1,7 @@
 // juena-core's transcript rules (server/chat/repository.py, utils.py): messages as the UI reads them.
 
 import { AIMessage, BaseMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
+import type { AnsweredQuestion } from "./askUser.ts";
 
 /** Where a human message keeps the text the user typed and their attachments (juena-core's keys). */
 export const DISPLAY_TEXT_KEY = "juena_display_text";
@@ -57,11 +58,24 @@ export function toChatMessage(message: BaseMessage): ChatMessage {
 
 /**
  * The history the UI shows (juena-core's load_thread_messages, tool payloads off as juena-zotero
- * runs it): no system or tool messages, and no AI message that only announces tool calls.
+ * runs it): no system or tool messages, and no AI message that only announces tool calls. A
+ * question the user answered goes with the message that asked it, which then stays.
  */
 export function transcript(messages: unknown[]): ChatMessage[] {
-  return messages
-    .filter((m): m is BaseMessage => m instanceof BaseMessage)
-    .map(toChatMessage)
-    .filter((m) => m.type === "human" || (m.type === "ai" && !(m.tool_calls?.length && m.content.trim() === "")));
+  const shown: ChatMessage[] = [];
+  let asking: ChatMessage | undefined;
+  for (const message of messages) {
+    if (!(message instanceof BaseMessage)) continue;
+    const m = toChatMessage(message);
+    if (m.type === "ai") asking = m;
+    const answered = ToolMessage.isInstance(message) && (message.artifact?.answered_question as AnsweredQuestion | undefined);
+    if (answered && asking) {
+      const earlier = (asking.custom_data?.answered_questions as AnsweredQuestion[] | undefined) ?? [];
+      asking.custom_data = { ...asking.custom_data, answered_questions: [...earlier, answered] };
+    }
+    shown.push(m);
+  }
+  return shown.filter(
+    (m) => m.type === "human" || (m.type === "ai" && !(m.tool_calls?.length && m.content.trim() === "" && !m.custom_data?.answered_questions)),
+  );
 }

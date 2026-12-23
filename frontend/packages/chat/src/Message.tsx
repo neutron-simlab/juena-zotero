@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from "react";
+import { Fragment, memo, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent } from "react";
 import type { Passage } from "@juena-zotero/client";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -9,6 +9,7 @@ import { Pressable } from "./Pressable.tsx";
 import {
   citationsIn,
   messageText,
+  openQuestion,
   parseCitation,
   type AskedQuestion,
   type CitedSource,
@@ -333,12 +334,13 @@ interface MessageProps {
 
 export const Message = memo(function Message({ message, activity, question, onAnswer, onGoDeeper }: MessageProps) {
   const text = messageText(message);
-  const asked = message.question;
-  // With a question, the text before it (the progress report) and after it (the rest of the run) are
-  // shown either side of the card, so the choice sits where it was made.
-  const before = asked ? messageText({ ...message, parts: message.parts.slice(0, asked.partIndex), pending: "" }) : text;
-  const after = asked ? messageText({ ...message, parts: message.parts.slice(asked.partIndex) }) : "";
-  const waiting = !!asked && asked.answered === undefined;
+  const questions = message.questions ?? [];
+  // The text before each question (its progress report) and after the last one (the rest of the run)
+  // is shown around the cards, so every choice sits where it was made.
+  const before = (i: number) =>
+    messageText({ ...message, parts: message.parts.slice(questions[i - 1]?.partIndex ?? 0, questions[i]!.partIndex), pending: "" });
+  const after = messageText({ ...message, parts: message.parts.slice(questions.at(-1)?.partIndex ?? 0) });
+  const waiting = !!openQuestion(message);
 
   if (message.role === "user") {
     return (
@@ -363,15 +365,20 @@ export const Message = memo(function Message({ message, activity, question, onAn
       </div>
       <div className="body">
         <Steps steps={message.steps} open={!!message.streaming} />
-        {before && <Markdown text={before} />}
-        {asked &&
-          (waiting ? (
-            !message.streaming && <QuestionCard question={asked} onAnswer={onAnswer} />
-          ) : (
-            <div className="ask-chosen">
-              You chose: <strong>{asked.answered}</strong>
-            </div>
-          ))}
+        {questions.map((asked, i) => (
+          <Fragment key={i}>
+            {before(i) && <Markdown text={before(i)} />}
+            {asked.answered !== undefined ? (
+              <div className="ask-chosen">
+                {asked.text}
+                <br />
+                You chose: <strong>{asked.answered}</strong>
+              </div>
+            ) : (
+              !message.streaming && <QuestionCard question={asked} onAnswer={onAnswer} />
+            )}
+          </Fragment>
+        ))}
         {after && <Markdown text={after} />}
         {message.streaming && (
           <div className="activity" role="status" aria-live="polite">
