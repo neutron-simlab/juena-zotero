@@ -16,8 +16,7 @@ It never changes your library on its own. Only two things write, and only when y
   text extraction, which Zotero 7 to 9 do not have. Zotero itself runs on macOS 10.15 or later,
   Windows 10 or later, and Linux ([Zotero's system requirements](https://www.zotero.org/support/system_requirements)).
 - **Tested platforms:** the installed plugin has been checked on macOS (Apple silicon) and Debian
-  Linux (ARM64). On Windows, Linux x64 and Intel Macs it is built and tested automatically, but not
-  yet checked as an installed plugin.
+  Linux (ARM64), Windows, Linux x64 and Intel Macs.
 - **Internet access and a Blablador account.** You can sign in to Blablador with your university
   account. JüNA gets its key from there once you approve it; a key is valid for at most a year. To
   create a key yourself, follow [Blablador's API key guide](https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/).
