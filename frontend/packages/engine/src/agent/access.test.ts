@@ -123,6 +123,8 @@ test("request_access: Don't allow, or any other answer, keeps the scope", async 
     const done = await agent.invoke(new Command({ resume: answer }), config);
     const asked = done.messages.find((m: any) => ToolMessage.isInstance(m) && m.name === "request_access");
     assert.match(String(asked.content), /"allowed":false/);
+    assert.match(asked.artifact.answered_question.question, /“Waiting paper” \(Jones 2021\)/);
+    assert.equal(asked.artifact.answered_question.answer, answer);
     const read = done.messages.find((m: any) => ToolMessage.isInstance(m) && m.name === "library_read");
     assert.match(String(read.content), /outside this chat's scope/);
     assert.deepEqual(await approvals.approved("chat"), []);

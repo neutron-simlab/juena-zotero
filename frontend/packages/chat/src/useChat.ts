@@ -9,8 +9,10 @@ import {
   type TurnBody,
 } from "@juena-zotero/client";
 import {
+  answerQuestion,
   askedQuestion,
   fromHistory,
+  openQuestion,
   pendingQuestion,
   prettyTool,
   titleFrom,
@@ -169,7 +171,7 @@ export function useChat(options: UseChatOptions) {
         // The run pauses here; the card under the text so far asks the user, and `answer` resumes it.
         updateMessage(assistantId, (m) => {
           const flushed = m.pending.trim() ? { ...m, parts: [...m.parts, m.pending], pending: "" } : m;
-          return { ...flushed, question: askedQuestion(ev, flushed) };
+          return { ...flushed, questions: [...(flushed.questions ?? []), askedQuestion(ev, flushed)] };
         });
         setActivity(null);
         break;
@@ -265,11 +267,11 @@ export function useChat(options: UseChatOptions) {
   const answer = async (text: string, extras: SendOptions = {}) => {
     const asking = pendingQuestion(messages);
     const tid = threadId;
-    if (streaming || !asking?.question || !tid || !text.trim()) return;
-    const { interruptId } = asking.question;
+    const question = asking && openQuestion(asking);
+    if (streaming || !question || !tid || !text.trim()) return;
+    const { interruptId } = question;
     updateMessage(asking.id, (m) => ({
-      ...m,
-      question: { ...m.question!, answered: text.trim() },
+      ...answerQuestion(m, interruptId, text.trim()),
       streaming: true,
       stopped: false,
       error: undefined,
@@ -294,9 +296,7 @@ export function useChat(options: UseChatOptions) {
     // its card takes an answer again.
     const still = await opts.current.client.getPendingInterrupt(tid).catch(() => null);
     if (still?.interrupt_id === interruptId) {
-      updateMessage(asking.id, (m) =>
-        m.question?.interruptId === interruptId ? { ...m, question: { ...m.question, answered: undefined } } : m,
-      );
+      updateMessage(asking.id, (m) => answerQuestion(m, interruptId, undefined));
     }
   };
 

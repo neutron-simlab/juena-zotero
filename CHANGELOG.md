@@ -12,6 +12,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
   whoever had chosen GPT-OSS now gets Glimmer.
 - **A backup model answers when the chosen one cannot,** because it is at its limit, down or too slow.
   The answer says so.
+- **Questions JüNA asked you stay in the chat,** with what you chose: also after you reopen it, and
+  also when an answer asked more than one.
 - **A failed request is shown as an error again,** in plain words, not as an answer with a
   technical message. A rejected key was one such case.
 - **Qwen3.8 Flash Next has its full 940k context.** Its previous name at Blablador now leads to a

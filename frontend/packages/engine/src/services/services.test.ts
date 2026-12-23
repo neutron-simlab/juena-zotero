@@ -252,8 +252,13 @@ test("chats: one run at a time, a pending question survives and is answered, sta
   // Pruned after the run: one checkpoint left.
   assert.equal(Number((await db.run("SELECT COUNT(*) AS n FROM checkpoints WHERE thread_id = 't1'"))[0]!.get("n")), 1);
 
+  // Reopened, the chat still shows what was asked and chosen.
   const chat: any = await service.getChat("t1");
-  assert.deepEqual(chat.messages.map((m: any) => m.type), ["human", "ai"]);
+  assert.deepEqual(chat.messages.map((m: any) => [m.type, m.content, m.custom_data?.answered_questions]), [
+    ["human", "Explain", undefined],
+    ["ai", "", [{ question: "PPO or GRPO?", answer: "GRPO" }]],
+    ["ai", "You chose GRPO.", undefined],
+  ]);
   await service.deleteChat("t1");
   assert.equal(await status(service.getChat("t1")), 404);
   assert.equal(await status(service.stream({ message: "x", thread_id: "research:job" }, () => {}, new AbortController().signal)), 404);

@@ -105,7 +105,12 @@ export interface ChatMessage {
   tool_calls?: ToolCall[];
   tool_call_id?: string | null;
   run_id?: string | null;
-  custom_data?: { attachments?: MessageAttachment[]; [key: string]: unknown };
+  custom_data?: {
+    attachments?: MessageAttachment[];
+    /** What this message asked the user, with the user's answers. */
+    answered_questions?: { question: string; answer: string }[];
+    [key: string]: unknown;
+  };
   response_metadata?: { model_name?: string; [key: string]: unknown };
 }
 

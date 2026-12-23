@@ -4,7 +4,7 @@
 // card names the paper; by search, Zotero is searched on the agent's behalf and only the user sees
 // the matches. The model learns a paper's key and title only once the user has allowed it.
 
-import { clarification, interruptWith } from "@juena-zotero/core";
+import { answeredResult, clarification, interruptWith } from "@juena-zotero/core";
 import { tool } from "langchain";
 import { z } from "zod";
 import type { Library } from "../library/library.ts";
@@ -64,17 +64,18 @@ export function requestAccessTool({ library, approvals, askedBy }: { library: Li
           : `JüNA asks to also read a paper outside this chat. ${why} Which one may it read?`;
       const options = candidates.length === 1 && item_key ? [ALLOW, DENY] : [...byOption.keys(), NONE_OF_THESE];
       const answer = String(interruptWith<unknown>(config, clarification(askedBy, question, options)) ?? "").trim();
+      const result = (value: object) => answeredResult(config, JSON.stringify(value), { question, answer });
 
       const chosen = candidates.length === 1 && item_key ? (answer === ALLOW ? candidates[0]! : null) : (byOption.get(answer) ?? null);
-      if (!chosen) return { allowed: false, note: "The user did not allow it. Answer without it, and say what is missing." };
+      if (!chosen) return result({ allowed: false, note: "The user did not allow it. Answer without it, and say what is missing." });
       await approvals.approve(threadId, chosen.key);
-      return {
+      return result({
         allowed: true,
         item_key: chosen.key,
         label: label(chosen),
         title: titleOf(chosen),
         note: "It is now in this chat's scope: read it with library_read, paper_read, or library_retrieve with its item_key.",
-      };
+      });
     },
     {
       name: REQUEST_ACCESS,
