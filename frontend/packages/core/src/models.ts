@@ -119,7 +119,13 @@ class BlabladorCompletions extends ChatOpenAICompletions {
   /** Every request streams (buildChatModel), so all of them pass here, where the messages are still LangChain's. */
   override async *_streamResponseChunks(messages: BaseMessage[], options: this["ParsedCallOptions"], runManager?: CallbackManagerForLLMRun) {
     const earlierReasoning = messages.map((message) => message.additional_kwargs.reasoning_content);
-    yield* super._streamResponseChunks(messages, { ...options, earlierReasoning }, runManager);
+    for await (const chunk of super._streamResponseChunks(messages, { ...options, earlierReasoning }, runManager)) {
+      // LangChain keeps why a reply ended, and its model, off a message it streams. The model is the
+      // name that was asked for: Blablador answers under names of its own.
+      const { finish_reason } = chunk.generationInfo ?? {};
+      if (finish_reason) chunk.message.response_metadata = { ...chunk.message.response_metadata, finish_reason, model_name: this.model };
+      yield chunk;
+    }
   }
 
   /** `request.messages` has one entry per LangChain message, in order. */

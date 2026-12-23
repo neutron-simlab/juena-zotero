@@ -26,6 +26,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
   version with 262k.
 - **The model remembers its own thinking between searches.** It no longer starts a long thought over
   after each search, which makes answers that need one faster.
+- **An answer cut off at the length limit says so,** and a reopened chat shows which model wrote each
+  answer. Neither appeared in the plugin before.
 
 ## 0.1.3 (2026-12-02)
 
