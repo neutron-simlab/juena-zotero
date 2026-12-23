@@ -33,7 +33,8 @@ export async function suggestName(model: BaseChatModel, messages: ChatMessage[],
   const questions = messages.filter((m) => m.type === "human").slice(-5).map((m) => `User: ${m.content.slice(0, 1000)}`);
   const answers = messages.filter((m) => m.type === "ai" && m.content.trim()).slice(-1).map((m) => `Assistant: ${m.content.slice(0, 2000)}`);
   const conversation = [...questions, ...answers].join("\n\n");
-  const reply = await model.invoke([["system", PROMPT], ["human", `<conversation>\n${conversation}\n</conversation>`]], { signal });
+  // Asked once: a chat can wait for its name, and asking a model at its limit again blocks it for longer.
+  const reply = await model.invoke([["system", PROMPT], ["human", `<conversation>\n${conversation}\n</conversation>`]], { signal, maxRetries: 0 });
   // Models often write a special hyphen (U+2011) that a search would miss.
   const name = reply.text.replaceAll("\u2011", "-").replace(/\s+/g, " ").trim().replace(/^["'“”„*`.\s]+|["'“”„*`.\s]+$/g, "");
   return name && name.toUpperCase() !== "NONE" && name.length <= MAX_NAME_CHARS ? name : null;

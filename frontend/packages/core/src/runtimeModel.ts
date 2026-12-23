@@ -13,8 +13,12 @@ export const turnContext = z.object({
 });
 export type TurnContext = z.infer<typeof turnContext>;
 
-/** How long a model that failed is left alone: the wait Blablador asks for when a model is at its limit. */
+/**
+ * How long a model that failed is left alone. Blablador blocks a model that is over its limit for 60 s,
+ * then for 120 s if it is asked again too soon, and says which in Retry-After.
+ */
 const REST_MS = 60_000;
+const restMs = (error: unknown) => Math.max(REST_MS, 1000 * (Number((error as { headers?: Headers })?.headers?.get?.("retry-after")) || 0));
 
 /** A failed request the same model may well answer a second later: a server error or a lost connection. */
 export function isHiccup(error: unknown): boolean {
@@ -53,7 +57,7 @@ export function runtimeModelMiddleware(settings: () => ModelSettings) {
         return await ask(first);
       } catch (error) {
         if (!anotherMayAnswer(error)) throw error;
-        restingUntil.set(first, Date.now() + REST_MS);
+        restingUntil.set(first, Date.now() + restMs(error));
         return ask(second);
       }
     },

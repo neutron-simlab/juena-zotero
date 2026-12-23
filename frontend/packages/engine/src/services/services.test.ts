@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
-import { Chats, SqliteSaver, askUserTool, blabladorFetch } from "@juena-zotero/core";
+import { buildChatModel, Chats, SqliteSaver, askUserTool, blabladorFetch } from "@juena-zotero/core";
 import { type Embedder, SqliteStore } from "@juena-zotero/rag";
 import { openNodeDb } from "@juena-zotero/sqlite/node";
 import { createAgent, tool } from "langchain";
@@ -13,6 +13,7 @@ import { chunkBatch } from "../indexing/batch.ts";
 import { Work } from "../work.ts";
 import { Browse } from "./browse.ts";
 import { BUSY, ChatService, STALE_REPLY, invocationError } from "./chat.ts";
+import { NAMING_MODEL, suggestName } from "./names.ts";
 import { ServiceError } from "./errors.ts";
 import { Options } from "./options.ts";
 import { Passages, quoteOf, sortIndex } from "./passages.ts";
@@ -370,4 +371,12 @@ test("a stopped answer rejects with an AbortError; failures the user can act on 
   assert.match(invocationError(new Error("Connection error."))!, /could not be reached/);
   for (const failure of [{ status: 503 }, { status: 404 }, { name: "TimeoutError" }]) assert.match(invocationError(failure)!, /not answering right now/);
   assert.equal(invocationError(new Error("boom")), null);
+});
+
+test("a naming model at its limit is asked once, not again after the wait", { timeout: 5_000 }, async () => {
+  let requests = 0;
+  const refuse = async () => (requests++, new Response('{"error":{"message":"rate"}}', { status: 429, headers: { "Retry-After": "1" } }));
+  const model = buildChatModel({ apiKey: "k", baseURL: "http://names.invalid/v1", fetch: refuse }, NAMING_MODEL, "quick", 0);
+  await assert.rejects(suggestName(model, [{ type: "human", content: "What is SANS?" }], new AbortController().signal), (error: { status?: number }) => error.status === 429);
+  assert.equal(requests, 1);
 });

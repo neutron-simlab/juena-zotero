@@ -30,7 +30,7 @@ const JUWELS = "alias-deepseek-v41-flash-booster";
 let hosts = 0;
 
 /** The agent on a Blablador where the models in `failing` answer with that status; `asked` records each request's model. */
-function agentWith(failing: Record<string, number>) {
+function agentWith(failing: Record<string, number>, retryAfter = "60") {
   const asked: string[] = [];
   const bodies: any[] = [];
   const baseURL = `http://backup-${++hosts}.invalid/v1`; // chat models are cached per endpoint
@@ -43,7 +43,7 @@ function agentWith(failing: Record<string, number>) {
         asked.push(body.model);
         bodies.push(body);
         const status = failing[body.model];
-        if (status) return new Response('{"error":{"message":"no"}}', { status, headers: status === 429 ? { "Retry-After": "60" } : {} });
+        if (status) return new Response('{"error":{"message":"no"}}', { status, headers: status === 429 ? { "Retry-After": retryAfter } : {} });
         const frame = { id: `c${asked.length}`, object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta: { role: "assistant", content: "Fine." }, finish_reason: "stop" }] };
         return new Response(`data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`, { headers: { "Content-Type": "text/event-stream" } });
       },
@@ -69,6 +69,18 @@ test("a model at its limit is answered for by the backup at once, which rests it
   t.mock.timers.setTime(1_061_000);
   assert.equal(await ask(), "Fine.");
   assert.deepEqual(asked, [HZDR]);
+});
+
+test("a model Blablador blocks for longer is left alone for that long", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const { ask, asked } = agentWith({ [HZDR]: 429 }, "120");
+  await ask();
+  t.mock.timers.setTime(1_119_000);
+  await ask();
+  assert.deepEqual(asked.splice(0), [HZDR, JUWELS, JUWELS]);
+  t.mock.timers.setTime(1_121_000);
+  await ask();
+  assert.deepEqual(asked, [HZDR, JUWELS]);
 });
 
 test("another model's backup is the default one; a failing server is tried three times first", async () => {
