@@ -40,14 +40,17 @@ export interface ModelInfo {
 export const CATALOGUE: readonly ModelInfo[] = [
   { id: DEFAULT_MODEL, label: "DeepSeek V4.1 Flash (HZDR)", context: 900_000, vision: true, reasoning: "thinking" },
   { id: "alias-kimi-k3-1m", label: "Kimi K3.1 Pro", context: 1_048_576, vision: true, reasoning: "thinking" },
-  { id: "alias-qwen3.8-flash-next", label: "Qwen3.8 Flash Next", context: 940_000, vision: true, reasoning: "enable_thinking" },
+  // Not alias-qwen3.8-flash-next: that name reaches a build with only 262,144 tokens of context.
+  { id: "alias-qwen3.8-flash-next-940k", label: "Qwen3.8 Flash Next", context: 940_000, vision: true, reasoning: "enable_thinking" },
   { id: "alias-huge", label: "MiMo V2.6 Pro (slow, thorough)", context: 1_048_576, vision: true, reasoning: "enable_thinking" },
   { id: "alias-glimmer", label: "Muse Glimmer 1.5 30B", context: 262_144, vision: true, reasoning: "effort" },
 ];
 
-/** Older Zotero preferences and paused runs can still name the previous fast model. */
+/** Older Zotero preferences and paused runs can still name a model by its previous id. */
+const RENAMED: Record<string, string> = { "alias-fast": "alias-glimmer", "alias-qwen3.8-flash-next": "alias-qwen3.8-flash-next-940k" };
+
 export function currentModelId(id: string): string {
-  return id === "alias-fast" ? "alias-glimmer" : id;
+  return RENAMED[id] ?? id;
 }
 
 export type Level = "quick" | "balanced" | "deep";

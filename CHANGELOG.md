@@ -10,6 +10,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
   key still works.
 - **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
   whoever had chosen GPT-OSS now gets Glimmer.
+- **Qwen3.8 Flash Next has its full 940k context.** Its previous name at Blablador now leads to a
+  version with 262k.
 - **The model remembers its own thinking between searches.** It no longer starts a long thought over
   after each search, which makes answers that need one faster.
 
