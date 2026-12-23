@@ -55,3 +55,22 @@ test("embeddings: a 429 or 503 is retried, a 401 is not", async () => {
   await assert.rejects(new BlabladorEmbedder({ apiKey: "k", dimension: 3, fetch: denied.f }).embed_query("q"), /Error code: 401/);
   assert.equal(denied.calls.length, 1);
 });
+
+test("embeddings: a question fails at its limit, retries and a slow answer included; documents keep their own", async () => {
+  const embedder = (f: unknown) => new BlabladorEmbedder({ apiKey: "k", dimension: 3, queryTimeoutMs: 60, fetch: f as typeof fetch });
+  const stalled = (signal: AbortSignal) => new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  const hangs = async (_url: string, init: RequestInit) => stalled(init.signal!);
+  await assert.rejects(embedder(hangs).embed_query("q"), /did not answer within 0\.06 s/);
+  const slowBody = async (_url: string, init: RequestInit) => ({ ok: true, status: 200, text: () => stalled(init.signal!) });
+  await assert.rejects(embedder(slowBody).embed_query("q"), /did not answer within/);
+  const busy = fakeFetch(() => ({ status: 429, headers: { "retry-after": "60" } }));
+  await assert.rejects(embedder(busy.f).embed_query("q"), /did not answer within/);
+
+  // Stop is the user's, not a timeout.
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 10);
+  await assert.rejects(embedder(hangs).embed_query("q", stop.signal), { name: "AbortError" });
+  // Indexing may take longer than a question.
+  const slow = async (_url: string, init: RequestInit) => (await new Promise((r) => setTimeout(r, 120)), new Response(JSON.stringify(vectorsFor(JSON.parse(String(init.body))))));
+  assert.equal((await embedder(slow).embed_documents(["a"])).length, 1);
+});

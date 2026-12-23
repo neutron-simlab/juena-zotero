@@ -3,15 +3,17 @@
 // each message carries the turn the panel set; a question the agent asks pauses the run until the
 // user answers. After each run, the chat keeps only its latest checkpoint.
 
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { HumanMessage } from "@langchain/core/messages";
 import { Command } from "@langchain/langgraph";
 import {
-  ChatNotFoundError, type Chats, DISPLAY_TEXT_KEY, EventMapper, RECURSION_LIMIT, type SqliteSaver, type WireEvent, describeToolCall,
+  type ChatDetail, ChatNotFoundError, type Chats, DISPLAY_TEXT_KEY, EventMapper, RECURSION_LIMIT, type SqliteSaver, type WireEvent, describeToolCall,
 } from "@juena-zotero/core";
 import { AGENT_ID, type ZoteroAgent } from "../agent/factory.ts";
 import { TOOL_LABELS } from "../agent/tools.ts";
 import type { Work } from "../work.ts";
 import { conflict, invalid, notFound } from "./errors.ts";
+import { isUnnamed, suggestName } from "./names.ts";
 import type { Threads } from "./threads.ts";
 import type { UploadStore } from "./uploads.ts";
 
@@ -45,6 +47,7 @@ export function invocationError(error: unknown): string | null {
   if (/API key not found|apiKey/i.test(message) && !status) return "No Blablador API key yet: add it in Zotero's Settings → JüNA.";
   if (status === 401 || status === 403) return "Blablador rejected the API key; check it in Zotero's Settings → JüNA.";
   if (status === 429) return "Blablador is busy (too many requests); try again in a minute.";
+  if (status === 404 || (status ?? 0) >= 500 || e?.name === "TimeoutError") return "Blablador is not answering right now; try again in a few minutes.";
   if (/Connection error|NetworkError|Failed to fetch|ECONNREFUSED|ENOTFOUND/i.test(message) || e?.name === "APIConnectionError") {
     return "Blablador could not be reached; check the internet connection.";
   }
@@ -63,6 +66,8 @@ export interface ChatServiceDeps {
   hasKey: () => Promise<boolean>;
   /** The model of a message that names none (the Settings' default). */
   defaultModel?: () => string;
+  /** The model that names chats. */
+  nameModel?: () => BaseChatModel;
   logError?: (error: unknown) => void;
 }
 
@@ -108,6 +113,22 @@ export class ChatService {
 
   renameChat(threadId: string, title: string) {
     return this.wrap(this.deps.chats.update(threadId, { title }));
+  }
+
+  /** Name a chat that has no name yet. Never rejects for a model's failure: the next answer asks again. */
+  async nameChat(threadId: string): Promise<{ named: boolean }> {
+    const chat = (await this.wrap(this.deps.chats.get(threadId))) as ChatDetail;
+    const { nameModel } = this.deps;
+    if (!nameModel || !isUnnamed(chat) || !(await this.deps.hasKey())) return { named: false };
+    try {
+      const name = await this.deps.work.start(`name ${threadId}`, (closing) =>
+        suggestName(nameModel(), chat.messages, AbortSignal.any([closing, AbortSignal.timeout(20_000)])),
+      );
+      return { named: name !== null && (await this.deps.chats.retitle(threadId, chat.title, name)) };
+    } catch (error) {
+      if (!invocationError(error)) this.deps.logError?.(error);
+      return { named: false };
+    }
   }
 
   /** The images a chat's messages show. */

@@ -3,7 +3,33 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
-## 0.1.3 (unreleased)
+## 0.1.4 (2026-12-23)
+
+- **Connect Blablador without copying a key.** Settings → JüNA has a **Connect Blablador** button:
+  approve the request in your browser, and JüNA saves the key in Zotero's password store. Pasting a
+  key still works.
+- **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
+  whoever had chosen GPT-OSS now gets Glimmer.
+- **A backup model answers when the chosen one cannot,** because it is at its limit, down or too slow.
+  The answer says so. The same goes for the summary JüNA makes when a chat gets very long.
+- **Questions JüNA asked you stay in the chat,** with what you chose: also after you reopen it, and
+  also when an answer asked more than one.
+- **Chats get a short name** from what was said, some seconds after the first answer, instead of the
+  first words of the question. Older chats get theirs with their next answer.
+- **An answer that used no source says so.** When no paper, item, web page or attached image was read
+  for it, a note under the answer asks you to check its facts.
+- **A search that hangs stops after 10 seconds** instead of up to four minutes, and the assistant
+  carries on without it.
+- **A failed request is shown as an error again,** in plain words, not as an answer with a
+  technical message. A rejected key was one such case.
+- **Qwen3.8 Flash Next has its full 940k context.** Its previous name at Blablador now leads to a
+  version with 262k.
+- **The model remembers its own thinking between searches.** It no longer starts a long thought over
+  after each search, which makes answers that need one faster.
+- **An answer cut off at the length limit says so,** and a reopened chat shows which model wrote each
+  answer. Neither appeared in the plugin before.
+
+## 0.1.3 (2026-12-02)
 
 - Chat messages can be selected with the mouse and copied; Zotero turns text selection off for its
   windows, and the chat inherited that.

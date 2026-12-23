@@ -32,10 +32,12 @@ export interface AskedQuestion {
 export interface UiMessage {
   id: string;
   role: "user" | "assistant";
-  /** The latest question this answer asked the user. */
-  question?: AskedQuestion;
+  /** The questions this answer asked the user, in order; only the last can still be open. */
+  questions?: AskedQuestion[];
   /** The thinking level the answer was asked with (known for answers sent in this session). */
   level?: Level;
+  /** The answer used no source, so a note under it says so. */
+  unchecked?: boolean;
   /** Images attached to a question. */
   images?: UiImage[];
   /** How an answer was made, e.g. "Deep · DeepSeek V4.1 Flash". */
@@ -69,11 +71,22 @@ export function askedQuestion(event: ClarificationEvent, message: UiMessage): As
   return { interruptId: event.interrupt_id, text: event.question, options: event.options, partIndex: message.parts.length };
 }
 
+/** The question this answer still waits on, if any. */
+export function openQuestion(message: UiMessage): AskedQuestion | undefined {
+  const last = message.questions?.at(-1);
+  return last?.answered === undefined ? last : undefined;
+}
+
+/** The message with this question's reply set, or open again (undefined). */
+export function answerQuestion(message: UiMessage, interruptId: string, answered: string | undefined): UiMessage {
+  return { ...message, questions: message.questions?.map((q) => (q.interruptId === interruptId ? { ...q, answered } : q)) };
+}
+
 /** The assistant message whose question is still unanswered, if any (the last one). */
 export function pendingQuestion(messages: UiMessage[]): UiMessage | null {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
-    if (m.role === "assistant") return m.question && m.question.answered === undefined ? m : null;
+    if (m.role === "assistant") return openQuestion(m) ? m : null;
   }
   return null;
 }
@@ -85,10 +98,10 @@ export function pendingQuestion(messages: UiMessage[]): UiMessage | null {
 export function withPendingQuestion(messages: UiMessage[], event: ClarificationEvent): UiMessage[] {
   const last = messages[messages.length - 1];
   if (last && last.role === "assistant") {
-    return [...messages.slice(0, -1), { ...last, question: askedQuestion(event, last) }];
+    return [...messages.slice(0, -1), { ...last, questions: [...(last.questions ?? []), askedQuestion(event, last)] }];
   }
   const answer: UiMessage = { id: uid("a"), role: "assistant", parts: [], pending: "", steps: [] };
-  return [...messages, { ...answer, question: askedQuestion(event, answer) }];
+  return [...messages, { ...answer, questions: [askedQuestion(event, answer)] }];
 }
 
 /**
@@ -97,7 +110,7 @@ export function withPendingQuestion(messages: UiMessage[], event: ClarificationE
  */
 export function canGoDeeper(message: UiMessage, levels: LevelInfo[]): boolean {
   if (message.role !== "assistant" || message.streaming || message.level !== "balanced") return false;
-  if (message.question && message.question.answered === undefined) return false;
+  if (openQuestion(message)) return false;
   const budget = levels.find((l) => l.id === "balanced")?.tool_budget ?? 12;
   // Questions to the user do not count against the budget.
   return message.steps.filter((s) => s.tool !== "ask_user").length >= budget;
@@ -136,11 +149,15 @@ export function fromHistory(history: ChatMessage[], options: HistoryOptions = {}
       }));
       const model = m.response_metadata?.model_name;
       const meta = model ? (options.modelLabel ? options.modelLabel(model) : model) : undefined;
+      const asked = (partIndex: number): AskedQuestion[] =>
+        (m.custom_data?.answered_questions ?? []).map((q) => ({ interruptId: uid("q"), text: q.question, options: [], partIndex, answered: q.answer }));
       const last = out[out.length - 1];
       if (last && last.role === "assistant") {
         if (content.trim()) last.parts.push(content);
         last.steps.push(...steps);
         if (meta) last.meta = meta;
+        if (m.response_metadata?.unchecked) last.unchecked = true;
+        last.questions = [...(last.questions ?? []), ...asked(last.parts.length)];
       } else {
         out.push({
           id: m.id ?? uid("a"),
@@ -149,6 +166,8 @@ export function fromHistory(history: ChatMessage[], options: HistoryOptions = {}
           pending: "",
           steps,
           ...(meta ? { meta } : {}),
+          unchecked: m.response_metadata?.unchecked,
+          questions: asked(content.trim() ? 1 : 0),
         });
       }
     }

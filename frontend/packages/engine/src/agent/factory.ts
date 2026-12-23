@@ -4,22 +4,24 @@
 // 2. context editing: earlier answers' search results are blanked for the model call only; the
 //    answer in progress keeps all of its evidence;
 // 3. summarization (deepagents): long chats are compacted for the model when a new question starts,
-//    never mid-answer; the stored history stays whole so the panel still shows every turn;
+//    never mid-answer; the stored history stays whole so the panel still shows every turn. The
+//    default model writes the summary, or its backup;
 // 4. image attachment: the message's uploaded images become image blocks;
-// 5. juena-core's per-message model choice (with the level's reasoning switch);
-// 6. retries, so one Blablador hiccup does not fail the answer;
+// 5. juena-core's per-message model choice (with the level's reasoning switch), and its backup model;
+// 6. retries, so one Blablador hiccup neither fails the answer nor changes the model;
 // 7. the thinking level: web tools on or off, tool budget (spent: further calls are refused, so the
 //    model writes its answer), Deep's rounds;
-// 8. citation links: a citation the model wrote without its link gets it back from the tool results;
-// 9. tool errors: a tool that fails returns the error to the model instead of ending the answer.
+// 8. unchecked answers: an answer that used no source is marked, so the panel can say so;
+// 9. citation links: a citation the model wrote without its link gets it back from the tool results;
+// 10. tool errors: a tool that fails returns the error to the model instead of ending the answer.
 
-import { DEFAULT_MODEL, type ModelSettings, type SqliteSaver, askUserTool, buildChatModel, runtimeModelMiddleware } from "@juena-zotero/core";
+import { DEFAULT_MODEL, type ModelSettings, type SqliteSaver, askUserTool, buildChatModel, isHiccup, modelBackup, runtimeModelMiddleware } from "@juena-zotero/core";
 import type { SqliteStore } from "@juena-zotero/rag";
 import { createAgent, modelRetryMiddleware, toolErrorMiddleware } from "langchain";
 import type { DocumentFiles } from "../indexing/documents.ts";
 import type { Library } from "../library/library.ts";
 import { type Uploads, imageAttachmentMiddleware } from "./attachments.ts";
-import { clearEarlierAnswersMiddleware, turnStartSummarization } from "./context.ts";
+import { type SummaryModel, clearEarlierAnswersMiddleware, turnStartSummarization } from "./context.ts";
 import type { HistoryFiles } from "./history.ts";
 import { citationLinksMiddleware, thinkingLevelMiddleware } from "./levels.ts";
 import { SYSTEM, scopedSystemPrompt } from "./prompt.ts";
@@ -27,6 +29,7 @@ import { zoteroContext } from "./runContext.ts";
 import { requestAccessTool } from "./access.ts";
 import { type ScopeApprovals, memoryApprovals } from "./scopeGuard.ts";
 import { makeTools } from "./tools.ts";
+import { uncheckedAnswerMiddleware } from "./unchecked.ts";
 import { makeWebTools } from "./web.ts";
 
 export const AGENT_ID = "zotero";
@@ -69,15 +72,20 @@ export type ZoteroAgent = any;
 /** The middleware, outermost first (see the top of this file). */
 export function zoteroMiddleware(deps: AgentDeps) {
   const webAvailable = () => Boolean(deps.tavilyKey()?.trim());
+  const withBackup = modelBackup();
+  const summaryModel: SummaryModel = {
+    invoke: (messages) => withBackup(DEFAULT_MODEL, (id) => buildChatModel(deps.settings(), id, "balanced", 0.1).invoke(messages)),
+  };
   return [
     scopedSystemPrompt(SYSTEM, webAvailable),
     clearEarlierAnswersMiddleware({ trigger: CLEAR_EARLIER_RESULTS_AT }),
-    turnStartSummarization({ trigger: [...(deps.summaryTrigger ?? SUMMARY_TRIGGER)], keep: SUMMARY_KEEP, history: deps.history }),
+    turnStartSummarization({ summaryModel, trigger: [...(deps.summaryTrigger ?? SUMMARY_TRIGGER)], keep: SUMMARY_KEEP, history: deps.history }),
     imageAttachmentMiddleware(deps.uploads),
-    runtimeModelMiddleware(deps.settings),
-    // A stopped answer is not a hiccup: never retried.
-    modelRetryMiddleware({ maxRetries: 2, initialDelayMs: 1000, retryOn: (error: Error) => error?.name !== "AbortError" }),
+    runtimeModelMiddleware(deps.settings, withBackup),
+    // "error": what still fails goes to the backup model, then to the user as an error, never as the answer.
+    modelRetryMiddleware({ maxRetries: 2, initialDelayMs: 1000, retryOn: isHiccup, onFailure: "error" }),
     thinkingLevelMiddleware({ webAvailable }),
+    uncheckedAnswerMiddleware(),
     citationLinksMiddleware(),
     toolErrorMiddleware({ onError: (error, request) => toolErrorText(error, request.toolCall.name) }),
   ];

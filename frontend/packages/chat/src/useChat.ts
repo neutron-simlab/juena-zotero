@@ -9,8 +9,10 @@ import {
   type TurnBody,
 } from "@juena-zotero/client";
 import {
+  answerQuestion,
   askedQuestion,
   fromHistory,
+  openQuestion,
   pendingQuestion,
   prettyTool,
   titleFrom,
@@ -24,7 +26,7 @@ import {
 
 export type ChatClient = Pick<
   Client,
-  "createChat" | "getChat" | "streamChat" | "resumeChat" | "getPendingInterrupt" | "setTurn" | "deleteChat"
+  "createChat" | "nameChat" | "getChat" | "streamChat" | "resumeChat" | "getPendingInterrupt" | "setTurn" | "deleteChat"
 >;
 
 /** Per-message extras: what the message is about, the model, and what to show with it. */
@@ -47,6 +49,8 @@ export interface UseChatOptions {
   onChatCreated?: (chat: ChatSummary) => void;
   /** A turn ended, however it ended. */
   onTurnEnd?: () => void;
+  /** The chat got its name, some seconds after its first answer. */
+  onChatNamed?: () => void;
   /** A turn failed with an error other than Stop. */
   onError?: (err: unknown) => void;
 }
@@ -134,6 +138,7 @@ export function useChat(options: UseChatOptions) {
             ...m,
             parts: text.trim() ? [...m.parts, text] : m.parts,
             pending: "",
+            unchecked: m.unchecked || ev.content.response_metadata?.unchecked,
           }));
         }
         break;
@@ -169,7 +174,7 @@ export function useChat(options: UseChatOptions) {
         // The run pauses here; the card under the text so far asks the user, and `answer` resumes it.
         updateMessage(assistantId, (m) => {
           const flushed = m.pending.trim() ? { ...m, parts: [...m.parts, m.pending], pending: "" } : m;
-          return { ...flushed, question: askedQuestion(ev, flushed) };
+          return { ...flushed, questions: [...(flushed.questions ?? []), askedQuestion(ev, flushed)] };
         });
         setActivity(null);
         break;
@@ -235,8 +240,8 @@ export function useChat(options: UseChatOptions) {
     };
     setMessages((list) => [...list, userMsg, assistant]);
     setActivity("Starting…");
+    let tid = threadId;
     await run(assistant.id, async (signal) => {
-      let tid = threadId;
       if (!tid) {
         tid = newThreadId();
         const chat = await client.createChat(tid, titleFrom(text));
@@ -256,6 +261,8 @@ export function useChat(options: UseChatOptions) {
         signal,
       );
     });
+    // Without a name the lists still work, so a failure here is not worth a message.
+    if (tid) void client.nameChat(tid).then(({ named }) => named && opts.current.onChatNamed?.()).catch(() => undefined);
   };
 
   /**
@@ -265,11 +272,11 @@ export function useChat(options: UseChatOptions) {
   const answer = async (text: string, extras: SendOptions = {}) => {
     const asking = pendingQuestion(messages);
     const tid = threadId;
-    if (streaming || !asking?.question || !tid || !text.trim()) return;
-    const { interruptId } = asking.question;
+    const question = asking && openQuestion(asking);
+    if (streaming || !question || !tid || !text.trim()) return;
+    const { interruptId } = question;
     updateMessage(asking.id, (m) => ({
-      ...m,
-      question: { ...m.question!, answered: text.trim() },
+      ...answerQuestion(m, interruptId, text.trim()),
       streaming: true,
       stopped: false,
       error: undefined,
@@ -294,9 +301,7 @@ export function useChat(options: UseChatOptions) {
     // its card takes an answer again.
     const still = await opts.current.client.getPendingInterrupt(tid).catch(() => null);
     if (still?.interrupt_id === interruptId) {
-      updateMessage(asking.id, (m) =>
-        m.question?.interruptId === interruptId ? { ...m, question: { ...m.question, answered: undefined } } : m,
-      );
+      updateMessage(asking.id, (m) => answerQuestion(m, interruptId, undefined));
     }
   };
 

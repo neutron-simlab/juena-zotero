@@ -105,8 +105,14 @@ export interface ChatMessage {
   tool_calls?: ToolCall[];
   tool_call_id?: string | null;
   run_id?: string | null;
-  custom_data?: { attachments?: MessageAttachment[]; [key: string]: unknown };
-  response_metadata?: { model_name?: string; [key: string]: unknown };
+  custom_data?: {
+    attachments?: MessageAttachment[];
+    /** What this message asked the user, with the user's answers. */
+    answered_questions?: { question: string; answer: string }[];
+    [key: string]: unknown;
+  };
+  /** `unchecked`: the answer used no source (no paper, item, web page or attached image). */
+  response_metadata?: { model_name?: string; unchecked?: boolean; [key: string]: unknown };
 }
 
 export interface ChatDetail extends ChatSummary {
@@ -288,6 +294,13 @@ export interface CheckResult {
   ok: boolean;
   message: string;
 }
+
+/** Getting a Blablador key through the user's approval in the browser. */
+export type ConnectionState =
+  /** Nothing is open; `ok` and `message` say how the last request ended. */
+  | { step: "idle"; ok?: boolean; message?: string }
+  /** The user compares the code and approves at the address. */
+  | { step: "waiting"; user_code: string; approve_url: string };
 
 /** The engine's state: starting with Zotero, failed to start, or running (and set up or not). */
 export type EngineState = { kind: "starting" } | { kind: "failed"; message: string } | { kind: "status"; status: SetupStatus };

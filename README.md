@@ -4,8 +4,8 @@ A research assistant for your Zotero library: ask about a paper beside its PDF, 
 or your whole library, and get answers from your indexed papers with citations that open the page.
 
 It is a Zotero 10 plugin and nothing else. There is no server, database or Docker to run: the plugin
-indexes your PDFs, searches them and runs the assistant inside Zotero. The only setting it needs is a
-**Helmholtz Blablador API key**.
+indexes your PDFs, searches them and runs the assistant inside Zotero. The only thing it needs is your
+**Helmholtz Blablador** account.
 
 It never changes your library on its own. Only two things write, and only when you click them:
 **Save as note** and **Highlight in PDF**.
@@ -17,9 +17,9 @@ It never changes your library on its own. Only two things write, and only when y
   Windows 10 or later, and Linux ([Zotero's system requirements](https://www.zotero.org/support/system_requirements)).
 - **Tested platforms:** the installed plugin has been checked on macOS (Apple silicon) and Debian
   Linux (ARM64), Windows, Linux x64 and Intel Macs.
-- **Internet access and a Blablador API key.** The key is a personal access token from Helmholtz
-  Codebase, where you can sign in with your university account. It is valid for at most a year.
-  Follow [Blablador's API key guide](https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/).
+- **Internet access and a Blablador account.** You can sign in to Blablador with your university
+  account. JüNA gets its key from there once you approve it; a key is valid for at most a year. To
+  create a key yourself, follow [Blablador's API key guide](https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/).
 - **PDFs on this computer with selectable text.** Scanned PDFs without a text layer cannot be
   indexed. The index takes disk space in Zotero's data folder, growing with the number and length of
   the papers you index.
@@ -34,8 +34,9 @@ It never changes your library on its own. Only two things write, and only when y
    [changelog](CHANGELOG.md).
 2. **Install it:** in Zotero, choose Tools → Plugins → the gear menu → **Install Plugin From File**,
    and pick the file. Zotero updates it by itself when a new release comes out.
-3. **Save your key:** open Zotero's Settings → **JüNA**, paste your Blablador API key, press **Test**,
-   then **Save**.
+3. **Connect Blablador:** open Zotero's Settings → **JüNA** and press **Connect Blablador**. Your
+   browser opens Blablador's page: sign in, check that it shows the same code as Zotero, and choose
+   **Approve**. If you already have a key, paste it instead, press **Test**, then **Save**.
 4. **Index one paper:** open a PDF in Zotero. In the item pane beside it, the **JüNA** section shows
    **Index this paper**; click it and wait until the paper is indexed.
 5. **Ask a question** in the same section, for example *What are the main findings?*
@@ -69,8 +70,8 @@ the JüNA window.
   **Translate**. The translation language is set in settings.
 - **Settings → JüNA:**
   - chat defaults: thinking level, web search, translation language;
-  - **Language model:** the Blablador key (kept in Zotero's password store), and the **Models** JüNA
-    offers (the one you pick is the default);
+  - **Language model:** the Blablador connection (its key is kept in Zotero's password store), and
+    the **Models** JüNA offers (the one you pick is the default);
   - **Indexing:** the page limit;
   - **Web search:** a Tavily key, optional.
 
@@ -110,10 +111,12 @@ Re-indexing an unchanged paper is a quick check.
   - At any level, the assistant may ask you to choose before it starts, for example which part of a
     large collection to compare.
 - **Models** (Blablador), per message: DeepSeek V4.1 Flash at HZDR (the default), Kimi K3.1 Pro,
-  Qwen3.8 Flash Next, MiMo V2.6 Pro, GPT-OSS 120B (fast, no images).
+  Qwen3.8 Flash Next, MiMo V2.6 Pro, Muse Glimmer 1.5 30B. If the one you picked is busy or down,
+  DeepSeek V4.1 Flash writes the answer instead, and the answer says so.
 - **Citations** read `(Smith 2020, p. 4)`.
   - Clicking one opens the PDF and highlights the passage. If the paper was re-indexed and the
     passage changed since the answer, the citation says so instead of highlighting other text.
+  - **An answer without a source** has a note under it that no paper or web page was read.
   - **What the answer used** lists the cited passages under each answer, each with its section and
     opening text.
   - **Highlight in PDF** adds those passages to their PDFs as yellow highlights tagged **JüNA**. The
@@ -126,7 +129,8 @@ Re-indexing an unchanged paper is a quick check.
 - **Also:** quick actions (Summarize, Key findings, Methods, Limitations, Explain this figure, Compare
   in a table, …) and **/** for the same; math rendered with KaTeX; export as Markdown; **↑** recalls
   your last question.
-- **History** is kept per paper, plus one list for library chats. Very long chats are shortened for
+- **History** is kept per paper, plus one list for library chats. Muse Glimmer gives each chat a short
+  name after its first answer. Very long chats are shortened for
   the model automatically; the full history stays visible.
 - An answer that hits the model's length limit says it was cut off.
 
@@ -142,7 +146,8 @@ Re-indexing an unchanged paper is a quick check.
 
 - **Blablador** (Forschungszentrum Jülich's model service, at its official address only):
   - while indexing, the text extracted from the PDFs you index;
-  - while chatting, your questions, the passages the assistant reads, and images you attach.
+  - while chatting, your questions, the passages the assistant reads, and images you attach;
+  - when you press **Connect Blablador**, this computer's name, so you can tell your keys apart.
 - **OpenAlex:** a paper's DOI or title, when you open **Related** papers.
 - **Tavily:** your web searches, only if you add a Tavily key and allow web search for a message.
 

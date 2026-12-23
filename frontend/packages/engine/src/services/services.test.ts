@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AIMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
-import { Chats, SqliteSaver, askUserTool, blabladorFetch } from "@juena-zotero/core";
+import { buildChatModel, Chats, SqliteSaver, askUserTool, blabladorFetch } from "@juena-zotero/core";
 import { type Embedder, SqliteStore } from "@juena-zotero/rag";
 import { openNodeDb } from "@juena-zotero/sqlite/node";
 import { createAgent, tool } from "langchain";
@@ -13,6 +13,7 @@ import { chunkBatch } from "../indexing/batch.ts";
 import { Work } from "../work.ts";
 import { Browse } from "./browse.ts";
 import { BUSY, ChatService, STALE_REPLY, invocationError } from "./chat.ts";
+import { NAMING_MODEL, suggestName } from "./names.ts";
 import { ServiceError } from "./errors.ts";
 import { Options } from "./options.ts";
 import { Passages, quoteOf, sortIndex } from "./passages.ts";
@@ -41,12 +42,21 @@ test("settings: setup until a key is saved; an empty key keeps the saved one; se
     settings: { provider: "blablador", model: "deepseek-v4.1-flash-at-hzdr", api_key_set: false, max_pages: DEFAULT_MAX_PAGES, tavily_key_set: false },
   });
   await settings.save({ api_key: " k-1 ", max_pages: 80 });
-  await settings.save({ api_key: "", model: "alias-fast" });
+  await settings.save({ api_key: "", model: "alias-glimmer" });
   const ready = await settings.status();
   assert.equal(ready.mode, "ready");
-  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.model, changes], ["k-1", 80, "alias-fast", 2]);
+  assert.deepEqual([secrets.blablador, prefs[`${PREF_PREFIX}maxPages`], ready.settings.model, changes], ["k-1", 80, "alias-glimmer", 2]);
   assert.ok(!JSON.stringify(ready).includes("k-1"));
   assert.equal(await status(settings.save({ max_pages: -1 })), 422);
+});
+
+test("older fast model choices follow Glimmer without changing other preferences", async () => {
+  const prefs = { [PREF_PREFIX + "defaultModel"]: "alias-fast", [PREF_PREFIX + "model"]: "alias-fast" };
+  assert.equal((await memorySettings(prefs).values()).model, "alias-glimmer");
+  assert.equal(prefs[PREF_PREFIX + "model"], "alias-glimmer");
+  prefs[PREF_PREFIX + "model"] = "alias-huge";
+  memorySettings(prefs);
+  assert.equal(prefs[PREF_PREFIX + "model"], "alias-huge");
 });
 
 test("the endpoint is not a setting: an old saved one and one sent by a form are both ignored", async () => {
@@ -82,9 +92,11 @@ test("the model check says what is wrong, as the Python setup did", async () => 
 
 test("options mark the models Blablador lists, and web search only with a Tavily key", async () => {
   const settings = memorySettings({}, { blablador: "k" });
-  const options = await new Options(settings, async () => json({ data: [{ id: "deepseek-v4.1-flash-at-hzdr" }, { id: "alias-fast" }] })).options();
+  const options = await new Options(settings, async () => json({ data: [{ id: "deepseek-v4.1-flash-at-hzdr" }, { id: "alias-glimmer" }] })).options();
   const available = Object.fromEntries(options.models.map((m) => [m.id, m.available]));
-  assert.deepEqual([available["deepseek-v4.1-flash-at-hzdr"], available["alias-fast"], available["alias-huge"]], [true, true, false]);
+  assert.deepEqual([available["deepseek-v4.1-flash-at-hzdr"], available["alias-glimmer"], available["alias-huge"]], [true, true, false]);
+  const glimmer = options.models.find((m) => m.id === "alias-glimmer")!;
+  assert.deepEqual([glimmer.label, glimmer.context, glimmer.vision], ["Muse Glimmer 1.5 30B", 262_144, true]);
   assert.equal(options.web_search, false);
   assert.deepEqual(options.levels.map((l) => l.id), ["quick", "balanced", "deep"]);
   // Blablador cannot be asked: every model counts as available.
@@ -123,9 +135,9 @@ test("a turn sets the scope, options and history list; bad turns are refused; im
   const { threads, chats } = threadsWithChats();
   const image = `${"a".repeat(32)}.png`;
   await threads.setTurn("t-paper", { item_keys: ["ITEM0001"], page: 4, level: "deep", web: true, image_ids: [image], context: { kind: "paper", item_key: "ITEM0001" } });
-  const first = threads.contextFor("t-paper", "alias-fast", { images: true });
+  const first = threads.contextFor("t-paper", "alias-glimmer", { images: true });
   assert.equal(first.scope?.description, "(Smith 2020) “Indexed paper”, item key ITEM0001");
-  assert.deepEqual([first.level, first.web, first.model, first.image_ids], ["deep", true, "alias-fast", [image]]);
+  assert.deepEqual([first.level, first.web, first.model, first.image_ids], ["deep", true, "alias-glimmer", [image]]);
   assert.equal(threads.contextFor("t-paper", undefined, { images: true }).image_ids, undefined);
 
   for (const bad of [{ collection_key: "COLL0001", item_keys: ["ITEM0001"] }, { page: 2 }, { item_keys: ["nope"] }, { level: "max" }, { image_ids: ["x.png"] }, { context: { kind: "paper" } }]) {
@@ -241,12 +253,53 @@ test("chats: one run at a time, a pending question survives and is answered, sta
   // Pruned after the run: one checkpoint left.
   assert.equal(Number((await db.run("SELECT COUNT(*) AS n FROM checkpoints WHERE thread_id = 't1'"))[0]!.get("n")), 1);
 
+  // Reopened, the chat still shows what was asked and chosen.
   const chat: any = await service.getChat("t1");
-  assert.deepEqual(chat.messages.map((m: any) => m.type), ["human", "ai"]);
+  assert.deepEqual(chat.messages.map((m: any) => [m.type, m.content, m.custom_data?.answered_questions]), [
+    ["human", "Explain", undefined],
+    ["ai", "", [{ question: "PPO or GRPO?", answer: "GRPO" }]],
+    ["ai", "You chose GRPO.", undefined],
+  ]);
   await service.deleteChat("t1");
   assert.equal(await status(service.getChat("t1")), 404);
   assert.equal(await status(service.stream({ message: "x", thread_id: "research:job" }, () => {}, new AbortController().signal)), 404);
   assert.ok(BUSY);
+});
+
+test("a chat is named after its topic once it has one; a failure or a name given meanwhile changes nothing", async () => {
+  const { saver, chats, threads } = threadsWithChats();
+  const agent: any = createAgent({ model: new ScriptedModel(() => new AIMessage("Their radius is 4 nm.")), tools: [], checkpointer: saver } as never);
+  const asked: string[] = [];
+  let reply: () => string | Promise<string> = () => "NONE";
+  const nameModel: any = { invoke: async (messages: [string, string][]) => (asked.push(messages.at(-1)![1]), new AIMessage(await reply())) };
+  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true, nameModel: () => nameModel });
+  const say = (message: string) => service.stream({ message, thread_id: "n1" }, () => {}, new AbortController().signal);
+  const title = async () => ((await chats.get("n1", { messages: false })) as any).title;
+
+  await service.createChat("n1", "hi");
+  await say("hi");
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "hi"]); // no topic yet
+  await say("How large are these micelles?");
+  reply = () => { throw new Error("Blablador is away"); };
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "hi"]);
+
+  // Named while the model was still thinking: that name stays.
+  reply = async () => (await service.renameChat("n1", "My micelles"), "Size of micelles");
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "My micelles"]);
+  assert.deepEqual([await service.nameChat("n1"), asked.length], [{ named: false }, 3]); // a named chat asks no model
+
+  const long = "How large are these micelles in heavy water, and does\n their size depend on temperature?";
+  await service.createChat("n2", "How large are these micelles in heavy water, and does th…");
+  await service.stream({ message: long, thread_id: "n2" }, () => {}, new AbortController().signal);
+  const before = ((await chats.get("n2", { messages: false })) as any).updated_at;
+  reply = () => '**"Micelle\u2011size\n in D2O."**';
+  assert.deepEqual(await service.nameChat("n2"), { named: true });
+  assert.match(asked.at(-1)!, /User: How large are these micelles[^]*Assistant: Their radius is 4 nm\./);
+  const named = (await chats.get("n2", { messages: false })) as any;
+  assert.deepEqual([named.title, named.updated_at], ["Micelle-size in D2O", before]); // naming is not activity
+  reply = () => "The sea is wide and deep. ".repeat(10);
+  await service.renameChat("n2", "How large are these micelles in heavy water, and does th…");
+  assert.deepEqual(await service.nameChat("n2"), { named: false }); // an answer, not a name
 });
 
 test("a paused question resumes with its own message's model, level, web and scope, after a restart too", async () => {
@@ -270,7 +323,7 @@ test("a paused question resumes with its own message's model, level, web and sco
   const restarted = new Threads(db, new FakeLibrary(), chats);
   await restarted.setTurn("t5", { level: "balanced", web: false, context: { kind: "library" } });
   await new ChatService({ ...deps, threads: restarted })
-    .resume({ thread_id: "t5", interrupt_id: asked.interrupt_id, kind: "clarification", answer: "B", model: "alias-fast" }, () => {}, new AbortController().signal);
+    .resume({ thread_id: "t5", interrupt_id: asked.interrupt_id, kind: "clarification", answer: "B", model: "alias-glimmer" }, () => {}, new AbortController().signal);
   assert.equal(runs.length, 2);
   assert.deepEqual(runs[1], runs[0]);
   assert.deepEqual([(runs[0] as any).model, (runs[0] as any).level, (runs[0] as any).web, (runs[0] as any).scope.item_keys], ["alias-huge", "deep", true, ["ITEM0001"]]);
@@ -316,5 +369,14 @@ test("a stopped answer rejects with an AbortError; failures the user can act on 
   assert.match(noKey.find((e) => e.type === "error").content, /No Blablador API key yet/);
   assert.match(invocationError({ status: 401 })!, /rejected the API key/);
   assert.match(invocationError(new Error("Connection error."))!, /could not be reached/);
+  for (const failure of [{ status: 503 }, { status: 404 }, { name: "TimeoutError" }]) assert.match(invocationError(failure)!, /not answering right now/);
   assert.equal(invocationError(new Error("boom")), null);
+});
+
+test("a naming model at its limit is asked once, not again after the wait", { timeout: 5_000 }, async () => {
+  let requests = 0;
+  const refuse = async () => (requests++, new Response('{"error":{"message":"rate"}}', { status: 429, headers: { "Retry-After": "1" } }));
+  const model = buildChatModel({ apiKey: "k", baseURL: "http://names.invalid/v1", fetch: refuse }, NAMING_MODEL, "quick", 0);
+  await assert.rejects(suggestName(model, [{ type: "human", content: "What is SANS?" }], new AbortController().signal), (error: { status?: number }) => error.status === 429);
+  assert.equal(requests, 1);
 });

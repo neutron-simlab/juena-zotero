@@ -45,6 +45,9 @@ export function clearEarlierAnswersMiddleware({ trigger = 100_000 }: { trigger?:
   });
 }
 
+/** What deepagents uses of a model to write a summary. */
+export type SummaryModel = { invoke(messages: BaseMessage[]): Promise<BaseMessage> };
+
 type ContextSize = { type: "tokens" | "messages" | "fraction"; value: number };
 
 /**
@@ -53,12 +56,12 @@ type ContextSize = { type: "tokens" | "messages" | "fraction"; value: number };
  * never fires still applies the summary made earlier, and still compacts a request that no longer
  * fits the model (the summarizer's own overflow rule), since the alternative is an error.
  *
- * deepagents writes the summary with the request's model (the chat's model at this layer); `model`
- * is only used for a request without one. The summarized messages go to the chat's folder in
+ * deepagents writes the summary with the request's model, which it calls itself: `summaryModel` takes
+ * its place there, so that a backup can write the summary. `model` is only used for a request without one. The summarized messages go to the chat's folder in
  * `history` (see history.ts); the summarizer is made for each call so it writes to the folder of
  * the chat being answered. Without `history` or a thread, nothing is kept and the summary says so.
  */
-export function turnStartSummarization({ model, trigger, keep, history }: { model?: BaseChatModel; trigger: ContextSize[]; keep: ContextSize; history?: HistoryFiles }) {
+export function turnStartSummarization({ model, summaryModel, trigger, keep, history }: { model?: BaseChatModel; summaryModel?: SummaryModel; trigger: ContextSize[]; keep: ContextSize; history?: HistoryFiles }) {
   const declining = {
     async write() {
       return { error: "conversation history is not kept for this run" };
@@ -77,7 +80,8 @@ export function turnStartSummarization({ model, trigger, keep, history }: { mode
       const last = request.messages.at(-1);
       const threadId = (request.runtime as { configurable?: { thread_id?: unknown } })?.configurable?.thread_id;
       const backend = history && typeof threadId === "string" && threadId ? historyBackend(history, threadId) : declining;
-      return summarizer(backend, Boolean(last && HumanMessage.isInstance(last))).wrapModelCall(request, handler);
+      const asked = { ...request, model: summaryModel ?? request.model };
+      return summarizer(backend, Boolean(last && HumanMessage.isInstance(last))).wrapModelCall(asked, (r: typeof request) => handler({ ...r, model: request.model }));
     },
   });
 }

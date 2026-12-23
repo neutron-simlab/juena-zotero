@@ -53,15 +53,15 @@ test("turn bodies match the server contract", () => {
 test("model choice falls back to the server default, then to any available model", () => {
   const models: ModelInfo[] = [
     { id: "ds", label: "DeepSeek", context: 900_000, vision: true, available: true },
-    { id: "fast", label: "GPT-OSS", context: 131_072, vision: false, available: true },
+    { id: "alias-glimmer", label: "Muse Glimmer 1.5 30B", context: 262_144, vision: true, available: true },
     { id: "gone", label: "Gone", context: 1, vision: false, available: false },
   ];
-  assert.equal(pickModel(models, "fast", "ds"), "fast");
+  assert.equal(pickModel(models, "alias-glimmer", "ds"), "alias-glimmer");
   assert.equal(pickModel(models, "gone", "ds"), "ds");
   assert.equal(pickModel(models, null, "missing"), "ds");
   assert.equal(formatContext(900_000), "900k");
   assert.equal(formatContext(1_048_576), "1M");
-  assert.equal(formatContext(131_072), "131k");
+  assert.equal(formatContext(262_144), "262k");
 });
 
 test("images are scaled so the longer side is at most 1600 px", () => {

@@ -1,9 +1,11 @@
 // juena-core's RuntimeModelMiddleware: the model (and its reasoning for the thinking level) is chosen
 // per message. The choice travels in the run's context, never through AsyncLocalStorage.
+// When the chosen model cannot answer, its backup does (juena-core's fallback models).
 
+import { AIMessage } from "@langchain/core/messages";
 import { createMiddleware } from "langchain";
 import { z } from "zod";
-import { DEFAULT_MODEL, type Level, type ModelSettings, buildChatModel } from "./models.ts";
+import { DEFAULT_MODEL, type Level, type ModelSettings, backupFor, buildChatModel, currentModelId, findModel, isHiccup } from "./models.ts";
 
 export const turnContext = z.object({
   model: z.string().optional(),
@@ -11,15 +13,54 @@ export const turnContext = z.object({
 });
 export type TurnContext = z.infer<typeof turnContext>;
 
-export function runtimeModelMiddleware(settings: () => ModelSettings) {
+/**
+ * How long a model that failed is left alone. Blablador blocks a model that is over its limit for 60 s,
+ * then for 120 s if it is asked again too soon, and says which in Retry-After.
+ */
+const REST_MS = 60_000;
+const restMs = (error: unknown) => Math.max(REST_MS, 1000 * (Number((error as { headers?: Headers })?.headers?.get?.("retry-after")) || 0));
+
+/** Another model may still answer: this one keeps failing, hangs, is at its limit (each has its own) or is gone. */
+function anotherMayAnswer(error: unknown): boolean {
+  const { name, status } = (error ?? {}) as { name?: string; status?: number };
+  return isHiccup(error) || name === "TimeoutError" || status === 429 || status === 404;
+}
+
+/** Asks a model, or its backup when it cannot answer. One per agent: all its requests know which models to leave alone. */
+export function modelBackup() {
+  const restingUntil = new Map<string, number>();
+  const resting = (id: string) => (restingUntil.get(id) ?? 0) > Date.now();
+  return async <T>(chosen: string, ask: (id: string) => Promise<T>): Promise<T> => {
+    const backup = backupFor(chosen).id;
+    const [first, second] = resting(chosen) && !resting(backup) ? [backup, chosen] : [chosen, backup];
+    try {
+      return await ask(first);
+    } catch (error) {
+      if (!anotherMayAnswer(error)) throw error;
+      restingUntil.set(first, Date.now() + restMs(error));
+      return ask(second);
+    }
+  };
+}
+
+export function runtimeModelMiddleware(settings: () => ModelSettings, withBackup = modelBackup()) {
   return createMiddleware({
     name: "RuntimeModel",
     contextSchema: turnContext,
-    wrapModelCall: (request, handler) => {
+    wrapModelCall: async (request, handler) => {
       const context = (request.runtime.context ?? {}) as TurnContext;
       const level: Level = context.level ?? "balanced";
-      // juena-core swaps in the chosen model at temperature 0.
-      return handler({ ...request, model: buildChatModel(settings(), context.model || DEFAULT_MODEL, level, 0) });
+      const chosen = currentModelId(context.model || DEFAULT_MODEL);
+      const backup = backupFor(chosen);
+      return withBackup(chosen, async (id) => {
+        // juena-core swaps in the chosen model at temperature 0.
+        const reply = await handler({ ...request, model: buildChatModel(settings(), id, level, 0) });
+        // An answer the backup wrote says so; a search it asked for needs no note.
+        if (id === backup.id && AIMessage.isInstance(reply) && typeof reply.content === "string" && !reply.tool_calls?.length) {
+          reply.content += `\n\n_${findModel(chosen)?.label ?? chosen} was not available, so ${backup.label} wrote this answer._`;
+        }
+        return reply;
+      });
     },
   });
 }
