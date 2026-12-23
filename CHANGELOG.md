@@ -3,7 +3,7 @@
 What changed in each release of JüNA-Zotero. The newest release is always at
 [Releases](https://github.com/neutron-simlab/juena-zotero/releases/latest).
 
-## 0.1.4 (unreleased)
+## 0.1.4 (2026-12-23)
 
 - **Connect Blablador without copying a key.** Settings → JüNA has a **Connect Blablador** button:
   approve the request in your browser, and JüNA saves the key in Zotero's password store. Pasting a
