@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SqliteSaver } from "@juena-zotero/core";
+import { SqliteSaver, toChatMessage } from "@juena-zotero/core";
 import { openNodeDb } from "@juena-zotero/sqlite/node";
 import { buildZoteroAgent, toolErrorText } from "./factory.ts";
+import { LENGTH_NOTE } from "./levels.ts";
 import { FakeLibrary, fakeFiles, fakeStore } from "./testing.ts";
 
 test("the agent has the library, web and ask_user tools, and the Python version's middleware order", () => {
@@ -86,4 +87,20 @@ test("a failure no other model can fix ends the answer as an error, not as the a
   const busy = agentWith({ [HZDR]: 429, [JUWELS]: 429 });
   await assert.rejects(busy.ask(), (error: { status?: number }) => error.status === 429);
   assert.deepEqual(busy.asked, [HZDR, JUWELS]);
+});
+
+test("a streamed answer cut off at the length limit says so, and names the model that was asked", async () => {
+  const frame = (delta: object, finish_reason: string | null = null) =>
+    `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 0, model: "Blablador's own name", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+  const body = `${frame({ role: "assistant", content: "| Paper | Finding |" })}${frame({}, "length")}data: [DONE]\n\n`;
+  const agent = buildZoteroAgent({
+    library: new FakeLibrary(), store: fakeStore(), files: fakeFiles(), uploads: { read: async () => null }, saver: new SqliteSaver(openNodeDb()), tavilyKey: () => null,
+    settings: () => ({ apiKey: "k", baseURL: "http://cut.invalid/v1", fetch: async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }) }),
+  });
+  // As the panel runs it: LangChain drops both fields from a message it streams.
+  const config = { configurable: { thread_id: "t" }, context: { model: "alias-huge", level: "quick", web: false } };
+  for await (const _ of await agent.stream({ messages: [{ role: "user", content: "hi" }] }, { ...config, streamMode: ["messages", "updates"] }));
+  const answer = toChatMessage((await agent.getState(config)).values.messages.at(-1));
+  assert.equal(answer.content, `| Paper | Finding |${LENGTH_NOTE}`);
+  assert.equal(answer.response_metadata!.model_name, "alias-huge");
 });
