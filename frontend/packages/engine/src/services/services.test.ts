@@ -265,6 +265,42 @@ test("chats: one run at a time, a pending question survives and is answered, sta
   assert.ok(BUSY);
 });
 
+test("a chat is named after its topic once it has one; a failure or a name given meanwhile changes nothing", async () => {
+  const { saver, chats, threads } = threadsWithChats();
+  const agent: any = createAgent({ model: new ScriptedModel(() => new AIMessage("Their radius is 4 nm.")), tools: [], checkpointer: saver } as never);
+  const asked: string[] = [];
+  let reply: () => string | Promise<string> = () => "NONE";
+  const nameModel: any = { invoke: async (messages: [string, string][]) => (asked.push(messages.at(-1)![1]), new AIMessage(await reply())) };
+  const service = new ChatService({ chats, saver, threads, uploads: new UploadStore({ read: async () => null, write: async () => {}, remove: async () => {} }), work: new Work(), agent: () => agent, hasKey: async () => true, nameModel: () => nameModel });
+  const say = (message: string) => service.stream({ message, thread_id: "n1" }, () => {}, new AbortController().signal);
+  const title = async () => ((await chats.get("n1", { messages: false })) as any).title;
+
+  await service.createChat("n1", "hi");
+  await say("hi");
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "hi"]); // no topic yet
+  await say("How large are these micelles?");
+  reply = () => { throw new Error("Blablador is away"); };
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "hi"]);
+
+  // Named while the model was still thinking: that name stays.
+  reply = async () => (await service.renameChat("n1", "My micelles"), "Size of micelles");
+  assert.deepEqual([await service.nameChat("n1"), await title()], [{ named: false }, "My micelles"]);
+  assert.deepEqual([await service.nameChat("n1"), asked.length], [{ named: false }, 3]); // a named chat asks no model
+
+  const long = "How large are these micelles in heavy water, and does\n their size depend on temperature?";
+  await service.createChat("n2", "How large are these micelles in heavy water, and does th…");
+  await service.stream({ message: long, thread_id: "n2" }, () => {}, new AbortController().signal);
+  const before = ((await chats.get("n2", { messages: false })) as any).updated_at;
+  reply = () => '**"Micelle\u2011size\n in D2O."**';
+  assert.deepEqual(await service.nameChat("n2"), { named: true });
+  assert.match(asked.at(-1)!, /User: How large are these micelles[^]*Assistant: Their radius is 4 nm\./);
+  const named = (await chats.get("n2", { messages: false })) as any;
+  assert.deepEqual([named.title, named.updated_at], ["Micelle-size in D2O", before]); // naming is not activity
+  reply = () => "The sea is wide and deep. ".repeat(10);
+  await service.renameChat("n2", "How large are these micelles in heavy water, and does th…");
+  assert.deepEqual(await service.nameChat("n2"), { named: false }); // an answer, not a name
+});
+
 test("a paused question resumes with its own message's model, level, web and scope, after a restart too", async () => {
   const { db, saver, chats, threads } = threadsWithChats();
   const model = new ScriptedModel((messages) =>

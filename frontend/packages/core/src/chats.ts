@@ -141,6 +141,13 @@ export class Chats {
     return rows.map(summaryOf);
   }
 
+  /** Replace a title only while it is still `from`; the chat keeps its place in the list. */
+  async retitle(threadId: string, from: string, to: string): Promise<boolean> {
+    await this.setup();
+    await this.db.run("UPDATE chats SET title = ? WHERE thread_id = ? AND title = ?", [to, threadId, from]);
+    return (await this.row(threadId))?.title === to;
+  }
+
   /** Rename or re-summarize; a blank title becomes "New Chat". */
   async update(threadId: string, { title, summary }: { title?: string; summary?: string }): Promise<ChatSummary> {
     await this.setup();

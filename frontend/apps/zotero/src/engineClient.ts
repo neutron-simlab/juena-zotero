@@ -99,6 +99,7 @@ export function engineClient(win: Window): Client {
     getChat: (threadId) => call("getChat", threadId),
     createChat: (threadId, title) => call("createChat", threadId, title),
     renameChat: (threadId, title) => call("renameChat", threadId, title),
+    nameChat: (threadId) => call("nameChat", threadId),
     deleteChat: (threadId) => call("deleteChat", threadId),
     streamChat: (body, onEvent, signal) => run("stream", body, onEvent, signal),
     resumeChat: (body, onEvent, signal) => run("resume", body, onEvent, signal),

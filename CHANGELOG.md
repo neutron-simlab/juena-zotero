@@ -14,6 +14,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
   The answer says so.
 - **Questions JüNA asked you stay in the chat,** with what you chose: also after you reopen it, and
   also when an answer asked more than one.
+- **Chats get a short name** from what was said, some seconds after the first answer, instead of the
+  first words of the question. Older chats get theirs with their next answer.
 - **A failed request is shown as an error again,** in plain words, not as an answer with a
   technical message. A rejected key was one such case.
 - **Qwen3.8 Flash Next has its full 940k context.** Its previous name at Blablador now leads to a

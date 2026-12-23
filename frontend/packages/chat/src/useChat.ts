@@ -26,7 +26,7 @@ import {
 
 export type ChatClient = Pick<
   Client,
-  "createChat" | "getChat" | "streamChat" | "resumeChat" | "getPendingInterrupt" | "setTurn" | "deleteChat"
+  "createChat" | "nameChat" | "getChat" | "streamChat" | "resumeChat" | "getPendingInterrupt" | "setTurn" | "deleteChat"
 >;
 
 /** Per-message extras: what the message is about, the model, and what to show with it. */
@@ -49,6 +49,8 @@ export interface UseChatOptions {
   onChatCreated?: (chat: ChatSummary) => void;
   /** A turn ended, however it ended. */
   onTurnEnd?: () => void;
+  /** The chat got its name, some seconds after its first answer. */
+  onChatNamed?: () => void;
   /** A turn failed with an error other than Stop. */
   onError?: (err: unknown) => void;
 }
@@ -237,8 +239,8 @@ export function useChat(options: UseChatOptions) {
     };
     setMessages((list) => [...list, userMsg, assistant]);
     setActivity("Starting…");
+    let tid = threadId;
     await run(assistant.id, async (signal) => {
-      let tid = threadId;
       if (!tid) {
         tid = newThreadId();
         const chat = await client.createChat(tid, titleFrom(text));
@@ -258,6 +260,8 @@ export function useChat(options: UseChatOptions) {
         signal,
       );
     });
+    // Without a name the lists still work, so a failure here is not worth a message.
+    if (tid) void client.nameChat(tid).then(({ named }) => named && opts.current.onChatNamed?.()).catch(() => undefined);
   };
 
   /**

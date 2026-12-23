@@ -57,6 +57,7 @@ export function ContextChat(props: ContextChatProps) {
     client,
     history: { imageUrl: client.uploadUrl, modelLabel: (id) => modelLabels.get(id) ?? id },
     onTurnEnd: () => props.onThreadsChanged?.(),
+    onChatNamed: () => props.onThreadsChanged?.(),
     onError: (err) => {
       if (err instanceof ApiError && err.status === 503) props.onOffline?.();
     },
