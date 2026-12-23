@@ -7,6 +7,8 @@ What changed in each release of JüNA-Zotero. The newest release is always at
 
 - **Muse Glimmer 1.5 30B replaces GPT-OSS 120B** in the model list. It also accepts images, and
   whoever had chosen GPT-OSS now gets Glimmer.
+- **The model remembers its own thinking between searches.** It no longer starts a long thought over
+  after each search, which makes answers that need one faster.
 
 ## 0.1.3 (2026-12-02)
 

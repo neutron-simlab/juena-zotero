@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import { HumanMessage } from "@langchain/core/messages";
+import { createAgent, tool } from "langchain";
+import { z } from "zod";
 import { buildChatModel, findModel, reasoningFields } from "./models.ts";
 
 test("Glimmer keeps the selected thinking level, including when a run resumes", () => {
@@ -44,3 +47,48 @@ test("a streaming model's invoke() fetches nothing but the chat endpoint (no tik
     server.close();
   }
 });
+
+/** A Blablador model whose server streams `replies` (each a list of deltas) in order and records the requests. */
+function modelAnswering(replies: object[][], requests: { messages: Record<string, any>[] }[]) {
+  const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+    requests.push(JSON.parse(String(init?.body)));
+    const frames = replies[requests.length - 1]!.map((delta) => ({ id: `c${requests.length}`, object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta, finish_reason: null }] }));
+    const body = [...frames.map((frame) => JSON.stringify(frame)), "[DONE]"].map((data) => `data: ${data}\n\n`).join("");
+    return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  }) as typeof fetch;
+  // Its own endpoint name: buildChatModel keeps one model per (settings, model, level).
+  return buildChatModel({ apiKey: "test-key", baseURL: `https://${crypto.randomUUID()}.invalid/v1`, fetch: fetchImpl }, "some-model", "balanced");
+}
+
+// HZDR's DeepSeek names the field "reasoning_content"; the other Blablador models "reasoning".
+for (const field of ["reasoning_content", "reasoning"]) {
+  test(`a model's thinking, streamed as "${field}", goes back with its tool call`, async () => {
+    const requests: { messages: Record<string, any>[] }[] = [];
+    const model = modelAnswering([
+      [
+        { role: "assistant" },
+        { [field]: "Search" },
+        { [field]: " first." },
+        { tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "library_retrieve", arguments: "" } }] },
+        { tool_calls: [{ index: 0, function: { arguments: '{"query": "diffusion"}' } }] },
+      ],
+      [{ role: "assistant", [field]: "Enough." }, { content: "At 300 K." }],
+      [{ role: "assistant", content: "You're welcome." }],
+    ], requests);
+    const retrieve = tool(() => "Diffusion was measured at 300 K.", { name: "library_retrieve", description: "Search.", schema: z.object({ query: z.string() }) });
+    const agent: any = createAgent({ model, tools: [retrieve] });
+
+    const first = await agent.invoke({ messages: [new HumanMessage("At which temperature?")] });
+    assert.equal(first.messages.at(-1).content, "At 300 K.");
+    assert.equal(first.messages.at(-1).additional_kwargs.reasoning_content, "Enough.");
+    await agent.invoke({ messages: [...first.messages, new HumanMessage("Thanks")] });
+
+    const sent = requests.map((request) => request.messages.map((m) => [m.role, m.reasoning]));
+    assert.deepEqual(sent, [
+      [["user", undefined]],
+      [["user", undefined], ["assistant", "Search first."], ["tool", undefined]],
+      [["user", undefined], ["assistant", "Search first."], ["tool", undefined], ["assistant", "Enough."], ["user", undefined]],
+    ]);
+    assert.equal(requests[1]!.messages[1]!.tool_calls[0].function.name, "library_retrieve");
+  });
+}

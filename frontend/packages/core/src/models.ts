@@ -1,7 +1,8 @@
 // juena-core's build_chat_model and juena_for_zotero.agent.models: the Blablador models and how each
 // one's reasoning is switched for a thinking level.
 
-import type { MessageContent } from "@langchain/core/messages";
+import type { CallbackManagerForLLMRun } from "@langchain/core/callbacks/manager";
+import type { BaseMessage, MessageContent } from "@langchain/core/messages";
 import { ChatOpenAI, ChatOpenAICompletions } from "@langchain/openai";
 
 export const BLABLADOR_BASE_URL = "https://api.blablador.fz-juelich.de/v1";
@@ -86,10 +87,36 @@ function approximateTokens(content: MessageContent): number {
   return Math.ceil(text.length / 4);
 }
 
-/** The Chat Completions client (the only API Blablador serves), counting tokens approximately. */
+/**
+ * The Chat Completions client (the only API Blablador serves). It counts tokens approximately, and
+ * keeps a model's reasoning between tool calls (juena-core's ReasoningChatOpenAI): without its
+ * earlier thoughts, a thinking model starts its thinking over at every step. Blablador's servers
+ * name the field `reasoning_content` or `reasoning`; LangChain reads only the first and sends
+ * neither back. It is kept in `additional_kwargs.reasoning_content`, LangChain's place for it, and
+ * sent back as `reasoning`, the name every Blablador model reads.
+ */
 class BlabladorCompletions extends ChatOpenAICompletions {
   override async getNumTokens(content: MessageContent): Promise<number> {
     return approximateTokens(content);
+  }
+
+  protected override _convertCompletionsDeltaToBaseMessageChunk(
+    delta: Record<string, any>,
+    ...rest: [rawResponse: any, defaultRole?: any]
+  ) {
+    return super._convertCompletionsDeltaToBaseMessageChunk({ ...delta, reasoning_content: delta.reasoning_content || delta.reasoning }, ...rest);
+  }
+
+  /** Every request streams (buildChatModel), so all of them pass here, where the messages are still LangChain's. */
+  override async *_streamResponseChunks(messages: BaseMessage[], options: this["ParsedCallOptions"], runManager?: CallbackManagerForLLMRun) {
+    const earlierReasoning = messages.map((message) => message.additional_kwargs.reasoning_content);
+    yield* super._streamResponseChunks(messages, { ...options, earlierReasoning }, runManager);
+  }
+
+  /** `request.messages` has one entry per LangChain message, in order. */
+  override completionWithRetry(request: any, { earlierReasoning = [], ...options }: any = {}): Promise<any> {
+    const messages = request.messages.map((message: object, i: number) => (earlierReasoning[i] ? { ...message, reasoning: earlierReasoning[i] } : message));
+    return super.completionWithRetry({ ...request, messages }, options);
   }
 }
 
