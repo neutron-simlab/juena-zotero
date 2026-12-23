@@ -46,8 +46,9 @@ test("fromHistory folds tool calls into one assistant turn", () => {
     { type: "human", id: "h1", content: "What is QENS?" },
     { type: "ai", id: "a1", content: "", tool_calls: [{ name: "library_retrieve", args: {}, id: "c1" }] },
     { type: "tool", id: "t1", content: "{}", tool_call_id: "c1" },
-    { type: "ai", id: "a2", content: "Quasi-elastic neutron scattering." },
+    { type: "ai", id: "a2", content: "Quasi-elastic neutron scattering.", response_metadata: { unchecked: true } },
   ]);
+  assert.equal(ui[1].unchecked, true);
   assert.equal(ui.length, 2);
   assert.deepEqual(ui[1].steps, [{ id: "c1", label: "library retrieve", done: true, tool: "library_retrieve" }]);
   assert.equal(messageText(ui[1]), "Quasi-elastic neutron scattering.");

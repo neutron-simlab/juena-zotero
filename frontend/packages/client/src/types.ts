@@ -111,7 +111,8 @@ export interface ChatMessage {
     answered_questions?: { question: string; answer: string }[];
     [key: string]: unknown;
   };
-  response_metadata?: { model_name?: string; [key: string]: unknown };
+  /** `unchecked`: the answer used no source (no paper, item, web page or attached image). */
+  response_metadata?: { model_name?: string; unchecked?: boolean; [key: string]: unknown };
 }
 
 export interface ChatDetail extends ChatSummary {

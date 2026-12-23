@@ -46,7 +46,7 @@ export function toChatMessage(message: BaseMessage): ChatMessage {
       id: message.id ?? null,
       content: textOf(message.content),
       tool_calls: (message.tool_calls ?? []).map((c) => ({ name: c.name, args: c.args ?? {}, id: c.id ?? null })),
-      response_metadata: { model_name: metadata.model_name ?? metadata.model ?? undefined },
+      response_metadata: { model_name: metadata.model_name ?? metadata.model ?? undefined, ...(metadata.unchecked ? { unchecked: true } : {}) },
       ...(typeof reasoning === "string" && reasoning ? { custom_data: { reasoning } } : {}),
     };
   }

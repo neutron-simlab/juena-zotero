@@ -10,8 +10,9 @@
 // 6. retries, so one Blablador hiccup neither fails the answer nor changes the model;
 // 7. the thinking level: web tools on or off, tool budget (spent: further calls are refused, so the
 //    model writes its answer), Deep's rounds;
-// 8. citation links: a citation the model wrote without its link gets it back from the tool results;
-// 9. tool errors: a tool that fails returns the error to the model instead of ending the answer.
+// 8. unchecked answers: an answer that used no source is marked, so the panel can say so;
+// 9. citation links: a citation the model wrote without its link gets it back from the tool results;
+// 10. tool errors: a tool that fails returns the error to the model instead of ending the answer.
 
 import { DEFAULT_MODEL, type ModelSettings, type SqliteSaver, askUserTool, buildChatModel, isHiccup, runtimeModelMiddleware } from "@juena-zotero/core";
 import type { SqliteStore } from "@juena-zotero/rag";
@@ -27,6 +28,7 @@ import { zoteroContext } from "./runContext.ts";
 import { requestAccessTool } from "./access.ts";
 import { type ScopeApprovals, memoryApprovals } from "./scopeGuard.ts";
 import { makeTools } from "./tools.ts";
+import { uncheckedAnswerMiddleware } from "./unchecked.ts";
 import { makeWebTools } from "./web.ts";
 
 export const AGENT_ID = "zotero";
@@ -78,6 +80,7 @@ export function zoteroMiddleware(deps: AgentDeps) {
     // "error": what still fails goes to the backup model, then to the user as an error, never as the answer.
     modelRetryMiddleware({ maxRetries: 2, initialDelayMs: 1000, retryOn: isHiccup, onFailure: "error" }),
     thinkingLevelMiddleware({ webAvailable }),
+    uncheckedAnswerMiddleware(),
     citationLinksMiddleware(),
     toolErrorMiddleware({ onError: (error, request) => toolErrorText(error, request.toolCall.name) }),
   ];

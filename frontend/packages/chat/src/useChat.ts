@@ -138,6 +138,7 @@ export function useChat(options: UseChatOptions) {
             ...m,
             parts: text.trim() ? [...m.parts, text] : m.parts,
             pending: "",
+            unchecked: m.unchecked || ev.content.response_metadata?.unchecked,
           }));
         }
         break;
