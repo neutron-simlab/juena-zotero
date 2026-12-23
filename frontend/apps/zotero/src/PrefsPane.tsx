@@ -6,6 +6,7 @@ import { DEFAULT_LEVELS, isLevel, useChatOptions } from "@juena-zotero/chat";
 import { SettingsPanel } from "@juena-zotero/settings";
 import { useEngine } from "./engine.tsx";
 import { zoteroPrefs } from "./store.ts";
+import { openExternal } from "./zotero.ts";
 
 export function PrefsPane() {
   const { client, state, recheck } = useEngine();
@@ -100,6 +101,7 @@ export function PrefsPane() {
           recheck();
           setSaves((n) => n + 1);
         }}
+        openLink={openExternal}
         models={options?.models}
         before={defaults}
       />

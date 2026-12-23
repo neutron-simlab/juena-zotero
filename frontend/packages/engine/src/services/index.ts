@@ -20,6 +20,7 @@ import { zoteroChunker } from "../parsing/zoteroChunker.ts";
 import type { Work } from "../work.ts";
 import { Browse } from "./browse.ts";
 import { ChatService } from "./chat.ts";
+import { BlabladorConnection, deviceName } from "./connect.ts";
 import { Options } from "./options.ts";
 import { Passages } from "./passages.ts";
 import { Related } from "./related.ts";
@@ -31,6 +32,8 @@ export interface EngineServices {
   settings: Settings;
   /** Try the form's key and endpoint (nothing is saved). */
   testModel(payload: Parameters<Settings["resolve"]>[0]): Promise<{ ok: boolean; message: string }>;
+  /** Getting a Blablador key through the user's approval in the browser. */
+  connection: BlabladorConnection;
   options: Options;
   browse: Browse;
   passages: Passages;
@@ -146,9 +149,12 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
     });
   });
 
+  const connection = new BlabladorConnection({ fetch: fetchImpl, save: (key) => settings.save({ api_key: key }), device: deviceName() });
+
   return {
     settings,
     testModel: async (payload) => checkModel(await settings.resolve(payload), fetchImpl),
+    connection,
     options: new Options(settings, blablador),
     browse: new Browse(library, store, async () => current.max_pages),
     passages: new Passages(library, store),
@@ -163,6 +169,7 @@ export async function createServices(env: HostEnv, db: Db, work: Work, options: 
     }),
     index: new IndexService(job, library, state, work),
     dispose: () => {
+      connection.cancel();
       if (observer) env.Zotero?.Notifier?.unregisterObserver?.(observer);
     },
   };

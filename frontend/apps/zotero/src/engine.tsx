@@ -63,7 +63,7 @@ export function EngineNotes({ state }: { state: EngineState | null }) {
   if (state?.kind === "status" && state.status.mode === "setup") {
     return (
       <div className="jz-note warn" role="alert">
-        <strong>Add your Blablador API key to start.</strong> JüNA uses Helmholtz Blablador for answers and for indexing
+        <strong>Connect Blablador to start.</strong> JüNA uses Helmholtz Blablador for answers and for indexing
         your PDFs.{" "}
         <button type="button" className="jz-btn primary" onClick={openSettings}>
           Open JüNA settings

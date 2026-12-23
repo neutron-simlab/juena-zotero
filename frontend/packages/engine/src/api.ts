@@ -65,6 +65,9 @@ const HANDLERS: Record<string, Handler> = {
   getStatus: (s) => s.settings.status(),
   saveSettings: (s, payload) => s.settings.save(payload),
   testSettings: (s, payload) => s.testModel(payload),
+  connectBlablador: (s) => s.connection.start(),
+  getConnection: async (s) => s.connection.state,
+  cancelConnection: async (s) => s.connection.cancel(),
 };
 
 function envelope(error: unknown): string {

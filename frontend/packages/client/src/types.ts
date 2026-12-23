@@ -289,5 +289,12 @@ export interface CheckResult {
   message: string;
 }
 
+/** Getting a Blablador key through the user's approval in the browser. */
+export type ConnectionState =
+  /** Nothing is open; `ok` and `message` say how the last request ended. */
+  | { step: "idle"; ok?: boolean; message?: string }
+  /** The user compares the code and approves at the address. */
+  | { step: "waiting"; user_code: string; approve_url: string };
+
 /** The engine's state: starting with Zotero, failed to start, or running (and set up or not). */
 export type EngineState = { kind: "starting" } | { kind: "failed"; message: string } | { kind: "status"; status: SetupStatus };

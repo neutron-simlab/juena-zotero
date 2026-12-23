@@ -305,6 +305,35 @@
   gap: 8px;
 }
 
+/* Connect Blablador: the button, then the code to compare while the approval is open. */
+.jz-settings .jz-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jz-settings .jz-connect p {
+  margin: 0;
+}
+
+.jz-settings .jz-connect-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  user-select: text;
+}
+
+.jz-settings .jz-connect-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jz-settings .jz-connect-status:empty {
+  display: none;
+}
+
 /* The Test button and its result: the result's space is there only once it has text. */
 .jz-settings .card-test {
   display: flex;
