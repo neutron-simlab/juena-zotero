@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { HumanMessage } from "@langchain/core/messages";
 import { createAgent, tool } from "langchain";
 import { z } from "zod";
-import { buildChatModel, findModel, reasoningFields } from "./models.ts";
+import { buildChatModel, currentModelId, findModel, reasoningFields } from "./models.ts";
 
 test("Glimmer keeps the selected thinking level, including when a run resumes", () => {
   const glimmer = findModel("alias-glimmer");
@@ -13,6 +13,11 @@ test("Glimmer keeps the selected thinking level, including when a run resumes", 
   assert.equal(reasoningFields(glimmer, "deep").reasoning_effort, "high");
   const settings = { apiKey: "test-key", baseURL: "https://example.invalid/v1" };
   assert.equal(buildChatModel(settings, "alias-fast", "deep"), buildChatModel(settings, "alias-glimmer", "deep"));
+});
+
+test("a model saved under its previous id is still one JüNA offers", () => {
+  for (const id of ["alias-fast", "alias-qwen3.8-flash-next"]) assert.ok(!findModel(id) && findModel(currentModelId(id)));
+  assert.equal(currentModelId("alias-huge"), "alias-huge");
 });
 
 test("a streaming model's invoke() fetches nothing but the chat endpoint (no tiktoken download)", { timeout: 20_000 }, async () => {
